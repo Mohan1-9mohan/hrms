@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Whizzon HRMS",
+    "slug": "whizzon-hrms",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "platforms": ["ios", "android"],
+    "sdkVersion": "51.0.0",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "android": {
+      "package": "com.mohankumar_batman.whizzonhrms",
+      "adaptiveIcon": {
+        "backgroundColor": "#ffffff"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "b58ce358-360d-4aac-82fa-55e53e98fcc4"
+      }
+    }
+  }
+}

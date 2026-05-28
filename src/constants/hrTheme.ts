@@ -1,0 +1,17 @@
+export const HR_THEME = {
+  primary: "#1565C0",
+  dark: "#0D47A1",
+  light: "#E3F2FD",
+  sidebarBg: "#FFFFFF",
+  activeItemBg: "#E3F2FD",
+  activeItemText: "#1565C0",
+  background: "#F5F5F5",
+  cardBg: "#FFFFFF",
+  textPrimary: "#212121",
+  textSecondary: "#757575",
+  border: "#E0E0E0",
+  success: "#43A047",
+  warning: "#FB8C00",
+  danger: "#E53935",
+  portalLabel: "HR PORTAL",
+};

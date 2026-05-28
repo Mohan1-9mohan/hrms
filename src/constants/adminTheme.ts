@@ -1,0 +1,17 @@
+export const ADMIN_THEME = {
+  primary: "#E53935",
+  dark: "#B71C1C",
+  light: "#FFEBEE",
+  sidebarBg: "#FFFFFF",
+  activeItemBg: "#FFEBEE",
+  activeItemText: "#E53935",
+  background: "#F5F5F5",
+  cardBg: "#FFFFFF",
+  textPrimary: "#212121",
+  textSecondary: "#757575",
+  border: "#E0E0E0",
+  success: "#43A047",
+  warning: "#FB8C00",
+  danger: "#E53935",
+  portalLabel: "ADMIN PORTAL",
+};
