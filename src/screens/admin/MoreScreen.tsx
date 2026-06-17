@@ -1,7 +1,10 @@
-import React from "react";
+﻿import React from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { DrawerActions, useNavigation } from "@react-navigation/native";
 import { ADMIN_THEME } from "../../constants/adminTheme";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import AnimatedOrb from "../../components/AnimatedOrb";
 
 const moreItems = [
   { label: "Timesheets", screen: "Timesheets" },
@@ -18,43 +21,95 @@ const MoreScreen = () => {
   const navigation = useNavigation<any>();
 
   return (
-    <ScrollView style={styles.container}>
+    <View style={styles.container}>
+      <LinearGradient
+        colors={["#1a0000", "#120808", "#0D0D0D"]}
+        style={StyleSheet.absoluteFill}
+      />
+      <AnimatedOrb style={styles.orb1} />
+      <AnimatedOrb style={styles.orb2} />
+
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
-          <Text style={[styles.menuBtn, { color: ADMIN_THEME.primary }]}>☰</Text>
+        <TouchableOpacity onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
+          <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.title}>More</Text>
       </View>
-      <Text style={styles.subtitle}>Access additional admin modules</Text>
-      <View style={styles.grid}>
-        {moreItems.map((item) => (
-          <TouchableOpacity
-            key={item.screen}
-            style={styles.card}
-            onPress={() => navigation.navigate(item.screen)}
-          >
-            <View style={[styles.iconCircle, { backgroundColor: ADMIN_THEME.light }]}>
-              <Text style={[styles.iconText, { color: ADMIN_THEME.primary }]}>{item.label.charAt(0)}</Text>
-            </View>
-            <Text style={styles.cardLabel}>{item.label}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-    </ScrollView>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 80, zIndex: 2 }}>
+        <Text style={styles.subtitle}>Access additional admin modules</Text>
+        <View style={styles.grid}>
+          {moreItems.map((item) => (
+            <TouchableOpacity
+              key={item.screen}
+              style={styles.card}
+              onPress={() => navigation.navigate(item.screen)}
+            >
+              <View style={[styles.iconCircle, { borderColor: ADMIN_THEME.primary }]}>
+                <Text style={[styles.iconText, { color: "#FFFFFF" }]}>{item.label.charAt(0)}</Text>
+              </View>
+              <Text style={styles.cardLabel}>{item.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F5F5" },
-  header: { flexDirection: "row", alignItems: "center", padding: 16, backgroundColor: "#FFFFFF" },
-  menuBtn: { fontSize: 24, marginRight: 12 },
-  title: { fontSize: 20, fontWeight: "bold", color: "#212121" },
-  subtitle: { fontSize: 13, color: "#757575", paddingHorizontal: 16, marginBottom: 12 },
+  container: { flex: 1, backgroundColor: "#0D0D0D" },
+  orb1: {
+    position: "absolute",
+    width: 250,
+    height: 250,
+    borderRadius: 999,
+    backgroundColor: "rgba(145, 4, 18, 0.25)",
+    top: -80,
+    right: -60,
+  },
+  orb2: {
+    position: "absolute",
+    width: 200,
+    height: 200,
+    borderRadius: 999,
+    backgroundColor: "rgba(145, 4, 18, 0.15)",
+    bottom: 100,
+    left: -60,
+  },
+  header: { flexDirection: "row", alignItems: "center", padding: 16, paddingTop: 20, zIndex: 2 },
+  title: { fontSize: 20, fontWeight: "bold", color: "#FFFFFF", marginLeft: 12 },
+  subtitle: { fontSize: 13, color: "#A0A0A0", paddingHorizontal: 16, marginBottom: 12, marginTop: 4 },
   grid: { flexDirection: "row", flexWrap: "wrap", padding: 8 },
-  card: { width: "46%", backgroundColor: "#FFFFFF", margin: "2%", padding: 16, borderRadius: 8, alignItems: "center", elevation: 2 },
-  iconCircle: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  card: {
+    width: "46%",
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    margin: "2%",
+    padding: 16,
+    borderRadius: 20,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.12)",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 32,
+    elevation: 4,
+  },
+  iconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
   iconText: { fontSize: 18, fontWeight: "bold" },
-  cardLabel: { fontSize: 13, fontWeight: "600", color: "#212121", textAlign: "center" },
+  cardLabel: { fontSize: 13, fontWeight: "600", color: "#FFFFFF", textAlign: "center" },
 });
 
 export default MoreScreen;
+
+

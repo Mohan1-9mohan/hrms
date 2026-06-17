@@ -1,134 +1,560 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity, ScrollView } from "react-native";
-import { DrawerActions, useNavigation } from "@react-navigation/native";
-import { useDispatch, useSelector } from "react-redux";
-import { HR_THEME } from "../../constants/hrTheme";
+﻿import React, { useState, useMemo } from "react";
+import {
+  View, Text, StyleSheet, ScrollView, TouchableOpacity,
+  ActivityIndicator, FlatList, TextInput, Dimensions,
+} from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { useNavigation, DrawerActions } from "@react-navigation/native";
+import { useSelector } from "react-redux";
 import { RootState } from "../../store";
-import { addEmployee } from "../../store/slices/employeeSlice";
-import { Employee } from "../../types";
+import AnimatedOrbs from "../../components/AnimatedOrbs";
+
+const ACCENT = "#0343a8";
+const { width } = Dimensions.get("window");
 
 const HREmployeesScreen = () => {
   const navigation = useNavigation<any>();
-  const dispatch = useDispatch();
-  const employees = useSelector((state: RootState) => state.employees.list);
-  const [search, setSearch] = useState("");
-  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+  const employees = useSelector((state: RootState) => state.employees?.list ?? []);
+  const loading = useSelector((state: RootState) => state.employees?.loading ?? false);
+  
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedDept, setSelectedDept] = useState("all");
+  const [sortBy, setSortBy] = useState("name");
 
-  const filtered = employees.filter(
-    (e) =>
-      e.name.toLowerCase().includes(search.toLowerCase()) ||
-      e.department.toLowerCase().includes(search.toLowerCase()) ||
-      e.role.toLowerCase().includes(search.toLowerCase())
-  );
+  // Extract departments from employees
+  const departments = useMemo(() => {
+    const depts = new Set(employees.map((e: any) => e.department || "HR"));
+    return ["all", ...Array.from(depts)];
+  }, [employees]);
 
-  const statusColor = (status: string) => {
-    if (status === "Active") return HR_THEME.success;
-    if (status === "On Leave") return HR_THEME.warning;
-    return HR_THEME.danger;
+  // Filter and sort employees
+  const filteredEmployees = useMemo(() => {
+    let result = employees.filter((emp: any) => {
+      const matchesSearch =
+        emp.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        emp.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        emp.id?.toString().includes(searchQuery);
+
+      const matchesDept = selectedDept === "all" || emp.department === selectedDept;
+      return matchesSearch && matchesDept;
+    });
+
+    // Sort
+    result.sort((a: any, b: any) => {
+      if (sortBy === "name") return (a.name || "").localeCompare(b.name || "");
+      if (sortBy === "dept") return (a.department || "").localeCompare(b.department || "");
+      if (sortBy === "status") return (a.status || "").localeCompare(b.status || "");
+      return 0;
+    });
+
+    return result;
+  }, [employees, searchQuery, selectedDept, sortBy]);
+
+  const deptColors: Record<string, { bg: string; text: string }> = {
+    "HR": { bg: "rgba(34, 197, 94, 0.2)", text: "#22C55E" },
+    "IT": { bg: "rgba(59, 130, 246, 0.2)", text: "#3B82F6" },
+    "Finance": { bg: "rgba(251, 191, 36, 0.2)", text: "#FBC824" },
+    "Admin": { bg: "rgba(168, 85, 247, 0.2)", text: "#A855F7" },
+    "Operations": { bg: "rgba(249, 115, 22, 0.2)", text: "#F97316" },
   };
 
-  const handleAdd = () => {
-    const id = `EMP${String(employees.length + 1).padStart(3, "0")}`;
-    dispatch(
-      addEmployee({
-        id,
-        name: "New Employee",
-        role: "Associate",
-        department: "HR",
-        status: "Active",
-        avatar: "NE",
-        email: "new@whizzon.com",
-        phone: "+91 90000 00000",
-        joinDate: new Date().toISOString().split("T")[0],
-      })
+  const getDeptColor = (dept: string) => {
+    return deptColors[dept] || { bg: "rgba(3, 67, 168, 0.2)", text: ACCENT };
+  };
+
+  const EmployeeCard = ({ employee }: any) => {
+    const initials = (employee.name || "?")
+      .split(" ")
+      .map((n: string) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+    
+    const deptColor = getDeptColor(employee.department || "HR");
+    const isActive = employee.status?.toLowerCase() === "active";
+
+    return (
+      <TouchableOpacity style={styles.employeeCard} activeOpacity={0.7}>
+        <LinearGradient
+          colors={["rgba(3,67,168,0.08)", "rgba(3,67,168,0.03)"]}
+          style={StyleSheet.absoluteFill}
+        />
+
+        {/* Left - Avatar & Basic Info */}
+        <View style={styles.empLeft}>
+          <View style={styles.avatarWrapper}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{initials}</Text>
+            </View>
+            {isActive && <View style={styles.activeDot} />}
+          </View>
+
+          <View style={styles.empInfo}>
+            <Text style={styles.empName} numberOfLines={1}>
+              {employee.name}
+            </Text>
+            <Text style={styles.empEmail} numberOfLines={1}>
+              {employee.email}
+            </Text>
+            <View style={styles.empMeta}>
+              <View style={[styles.deptBadge, { backgroundColor: deptColor.bg }]}>
+                <Text style={[styles.deptText, { color: deptColor.text }]}>
+                  {employee.department || "HR"}
+                </Text>
+              </View>
+              <Text style={styles.empId}>ID: {employee.id}</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Right - Status & Role */}
+        <View style={styles.empRight}>
+          <View
+            style={[
+              styles.statusBadge,
+              {
+                backgroundColor: isActive
+                  ? "rgba(34, 197, 94, 0.2)"
+                  : "rgba(239, 68, 68, 0.2)",
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor: isActive ? "#22C55E" : "#EF4444",
+                },
+              ]}
+            />
+            <Text
+              style={[
+                styles.statusText,
+                {
+                  color: isActive ? "#22C55E" : "#EF4444",
+                },
+              ]}
+            >
+              {employee.status || "Active"}
+            </Text>
+          </View>
+          <Text style={styles.empRole} numberOfLines={1}>
+            {employee.role || "Employee"}
+          </Text>
+        </View>
+      </TouchableOpacity>
     );
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
-          <Text style={[styles.menuBtn, { color: HR_THEME.primary }]}>☰</Text>
+    <View style={styles.root}>
+      <LinearGradient
+        colors={["#000a1a", "#000814", "#0D0D0D"]}
+        style={StyleSheet.absoluteFill}
+      />
+      <AnimatedOrbs color={ACCENT} />
+
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}
+          style={styles.menuBtn}
+        >
+          <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
-        <Text style={styles.title}>Employees</Text>
-      </View>
-      <TextInput
-        style={styles.search}
-        placeholder="Search by name, role, department..."
-        value={search}
-        onChangeText={setSearch}
-      />
-      <FlatList
-        data={filtered}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingBottom: 80 }}
-        renderItem={({ item }) => (
-          <TouchableOpacity style={styles.card} onPress={() => setSelectedEmployee(item)}>
-            <View style={[styles.avatar, { backgroundColor: HR_THEME.light }]}>
-              <Text style={[styles.avatarText, { color: HR_THEME.primary }]}>{item.avatar}</Text>
-            </View>
-            <View style={styles.info}>
-              <Text style={styles.name}>{item.name}</Text>
-              <Text style={styles.meta}>{item.role} • {item.department}</Text>
-            </View>
-            <View style={[styles.badge, { backgroundColor: statusColor(item.status) + "22" }]}>
-              <Text style={[styles.badgeText, { color: statusColor(item.status) }]}>{item.status}</Text>
-            </View>
-          </TouchableOpacity>
-        )}
-      />
-      <TouchableOpacity style={[styles.fab, { backgroundColor: HR_THEME.primary }]} onPress={handleAdd}>
-        <Text style={styles.fabText}>+</Text>
-      </TouchableOpacity>
-      {selectedEmployee && (
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <ScrollView>
-              <View style={[styles.avatarLarge, { backgroundColor: HR_THEME.light }]}>
-                <Text style={[styles.avatarText, { color: HR_THEME.primary, fontSize: 28 }]}>{selectedEmployee.avatar}</Text>
-              </View>
-              <Text style={styles.modalName}>{selectedEmployee.name}</Text>
-              <Text style={styles.modalRole}>{selectedEmployee.role}</Text>
-              <Text style={styles.modalField}>Department: {selectedEmployee.department}</Text>
-              <Text style={styles.modalField}>Email: {selectedEmployee.email}</Text>
-              <Text style={styles.modalField}>Phone: {selectedEmployee.phone}</Text>
-              <Text style={styles.modalField}>Joined: {selectedEmployee.joinDate}</Text>
-              <Text style={styles.modalField}>Status: {selectedEmployee.status}</Text>
-            </ScrollView>
-            <TouchableOpacity style={[styles.closeBtn, { backgroundColor: HR_THEME.primary }]} onPress={() => setSelectedEmployee(null)}>
-              <Text style={styles.closeBtnText}>Close</Text>
-            </TouchableOpacity>
-          </View>
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text style={styles.headerTitle}>Employees</Text>
+          <Text style={styles.headerSubtitle}>
+            {filteredEmployees.length} total
+          </Text>
         </View>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{filteredEmployees.length}</Text>
+        </View>
+      </View>
+
+      {loading ? (
+        <View style={[styles.centerContainer, { backgroundColor: "transparent" }]}>
+          <ActivityIndicator size="large" color={ACCENT} />
+          <Text style={{ color: "#FFFFFF", marginTop: 12 }}>Loading employees...</Text>
+        </View>
+      ) : (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scroll}
+        >
+          {/* Stats Bar */}
+          <View style={styles.statsContainer}>
+            <View style={styles.statBox}>
+              <Text style={styles.statNumber}>
+                {employees.filter((e: any) => e.status?.toLowerCase() === "active").length}
+              </Text>
+              <Text style={styles.statLabel}>Active</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statBox}>
+              <Text style={styles.statNumber}>
+                {new Set(employees.map((e: any) => e.department)).size}
+              </Text>
+              <Text style={styles.statLabel}>Departments</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statBox}>
+              <Text style={styles.statNumber}>{employees.length}</Text>
+              <Text style={styles.statLabel}>Total</Text>
+            </View>
+          </View>
+
+          {/* Search Bar */}
+          <View style={styles.searchContainer}>
+            <MaterialCommunityIcons
+              name="magnify"
+              size={20}
+              color="#9E9E9E"
+              style={styles.searchIcon}
+            />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by name, email, or ID..."
+              placeholderTextColor="#666666"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+            {searchQuery ? (
+              <TouchableOpacity onPress={() => setSearchQuery("")}>
+                <MaterialCommunityIcons
+                  name="close-circle"
+                  size={20}
+                  color={ACCENT}
+                />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {/* Filter & Sort Controls */}
+          <View style={styles.controlsRow}>
+            {/* Department Filter */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.deptFilterScroll}
+            >
+              {departments.map((dept) => (
+                <TouchableOpacity
+                  key={dept}
+                  style={[
+                    styles.filterChip,
+                    selectedDept === dept && styles.filterChipActive,
+                  ]}
+                  onPress={() => setSelectedDept(dept)}
+                >
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      selectedDept === dept && styles.filterChipTextActive,
+                    ]}
+                  >
+                    {dept === "all" ? "All Depts" : dept}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+
+          {/* Sort Options */}
+          <View style={styles.sortContainer}>
+            <Text style={styles.sortLabel}>Sort by:</Text>
+            <View style={styles.sortButtons}>
+              {["name", "dept", "status"].map((option) => (
+                <TouchableOpacity
+                  key={option}
+                  style={[
+                    styles.sortBtn,
+                    sortBy === option && styles.sortBtnActive,
+                  ]}
+                  onPress={() => setSortBy(option)}
+                >
+                  <Text
+                    style={[
+                      styles.sortBtnText,
+                      sortBy === option && styles.sortBtnTextActive,
+                    ]}
+                  >
+                    {option.charAt(0).toUpperCase() + option.slice(1)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          {/* Employees List */}
+          {filteredEmployees.length > 0 ? (
+            <View style={styles.listContainer}>
+              <FlatList
+                data={filteredEmployees}
+                keyExtractor={(item) => item.id}
+                scrollEnabled={false}
+                renderItem={({ item }) => <EmployeeCard employee={item} />}
+                ItemSeparatorComponent={() => <View style={styles.separator} />}
+              />
+            </View>
+          ) : (
+            <View style={styles.emptyState}>
+              <MaterialCommunityIcons
+                name="account-search-outline"
+                size={60}
+                color={ACCENT}
+              />
+              <Text style={styles.emptyTitle}>No Employees Found</Text>
+              <Text style={styles.emptyText}>
+                Try adjusting your search or {"\n"} filter criteria
+              </Text>
+            </View>
+          )}
+
+          {/* Add Employee Button */}
+          <TouchableOpacity style={styles.addEmpBtn}>
+            <LinearGradient
+              colors={[ACCENT, "#0550c8"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.gradientBtn}
+            >
+              <MaterialCommunityIcons
+                name="plus-circle"
+                size={20}
+                color="#FFFFFF"
+              />
+              <Text style={styles.addEmpBtnText}>Add Employee</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </ScrollView>
       )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F5F5" },
-  topBar: { flexDirection: "row", alignItems: "center", padding: 16, backgroundColor: "#FFFFFF" },
-  menuBtn: { fontSize: 22, marginRight: 12 },
-  title: { fontSize: 20, fontWeight: "bold", color: "#212121" },
-  search: { margin: 16, backgroundColor: "#FFFFFF", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: "#E0E0E0" },
-  card: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", marginHorizontal: 16, marginBottom: 8, padding: 12, borderRadius: 8, elevation: 2 },
-  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", marginRight: 12 },
-  avatarLarge: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center", alignSelf: "center", marginBottom: 12 },
-  avatarText: { fontWeight: "bold", fontSize: 14 },
-  info: { flex: 1 },
-  name: { fontSize: 15, fontWeight: "bold", color: "#212121" },
-  meta: { fontSize: 12, color: "#757575", marginTop: 2 },
-  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4 },
-  badgeText: { fontSize: 11, fontWeight: "700" },
-  fab: { position: "absolute", right: 24, bottom: 24, width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", elevation: 4 },
-  fabText: { color: "#FFFFFF", fontSize: 28, fontWeight: "bold" },
-  modalOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: 24 },
-  modalCard: { backgroundColor: "#FFFFFF", borderRadius: 12, padding: 20, maxHeight: "80%" },
-  modalName: { fontSize: 20, fontWeight: "bold", textAlign: "center", color: "#212121" },
-  modalRole: { fontSize: 14, textAlign: "center", color: "#757575", marginBottom: 12 },
-  modalField: { fontSize: 13, color: "#424242", marginVertical: 4 },
-  closeBtn: { marginTop: 16, padding: 12, borderRadius: 8, alignItems: "center" },
-  closeBtnText: { color: "#FFFFFF", fontWeight: "bold" },
+  root: { flex: 1, backgroundColor: "#0D0D0D" },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingTop: 48,
+    paddingBottom: 16,
+    zIndex: 2,
+  },
+  menuBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitle: { fontSize: 24, fontWeight: "800", color: "#FFFFFF" },
+  headerSubtitle: { fontSize: 12, color: "#9E9E9E", marginTop: 2 },
+  badge: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: ACCENT,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 12,
+  },
+  badgeText: { fontSize: 14, fontWeight: "800", color: "#FFFFFF" },
+  scroll: { paddingBottom: 40 },
+  centerContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  // Stats
+  statsContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: 16,
+    marginVertical: 20,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(3,67,168,0.2)",
+    paddingVertical: 16,
+  },
+  statBox: { flex: 1, alignItems: "center" },
+  statNumber: { fontSize: 20, fontWeight: "900", color: ACCENT, marginBottom: 4 },
+  statLabel: {
+    fontSize: 10,
+    color: "#9E9E9E",
+    fontWeight: "700",
+    textTransform: "uppercase",
+  },
+  statDivider: {
+    width: 1,
+    height: 32,
+    backgroundColor: "rgba(255,255,255,0.1)",
+  },
+
+  // Search
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: 16,
+    marginBottom: 16,
+    paddingHorizontal: 12,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(3,67,168,0.2)",
+  },
+  searchIcon: { marginRight: 8 },
+  searchInput: {
+    flex: 1,
+    color: "#FFFFFF",
+    fontSize: 13,
+    paddingVertical: 12,
+    fontWeight: "500",
+  },
+
+  // Controls
+  controlsRow: { marginBottom: 16 },
+  deptFilterScroll: { paddingHorizontal: 16, gap: 8 },
+  filterChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+  },
+  filterChipActive: {
+    backgroundColor: `${ACCENT}25`,
+    borderColor: ACCENT,
+  },
+  filterChipText: { fontSize: 12, fontWeight: "600", color: "#9E9E9E" },
+  filterChipTextActive: { color: ACCENT, fontWeight: "700" },
+
+  // Sort
+  sortContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    marginBottom: 16,
+  },
+  sortLabel: { fontSize: 12, color: "#9E9E9E", fontWeight: "600" },
+  sortButtons: { flexDirection: "row", gap: 6, flex: 1 },
+  sortBtn: {
+    flex: 1,
+    paddingVertical: 6,
+    borderRadius: 6,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    alignItems: "center",
+  },
+  sortBtnActive: { backgroundColor: ACCENT, borderColor: ACCENT },
+  sortBtnText: { fontSize: 11, fontWeight: "600", color: "#9E9E9E" },
+  sortBtnTextActive: { color: "#FFFFFF" },
+
+  // List
+  listContainer: { paddingHorizontal: 16 },
+  employeeCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(3,67,168,0.25)",
+    overflow: "hidden",
+  },
+  empLeft: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
+  avatarWrapper: { position: "relative" },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: ACCENT,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { color: "#FFFFFF", fontWeight: "700", fontSize: 14 },
+  activeDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: "#22C55E",
+    borderWidth: 2,
+    borderColor: "#0D0D0D",
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+  },
+  empInfo: { flex: 1 },
+  empName: { fontSize: 13, fontWeight: "700", color: "#FFFFFF", marginBottom: 3 },
+  empEmail: { fontSize: 11, color: "#9E9E9E", marginBottom: 4 },
+  empMeta: { flexDirection: "row", alignItems: "center", gap: 8 },
+  deptBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 4,
+  },
+  deptText: { fontSize: 9, fontWeight: "700" },
+  empId: { fontSize: 9, color: "#9E9E9E" },
+  empRight: { alignItems: "flex-end", gap: 6 },
+  statusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  statusText: { fontSize: 10, fontWeight: "700" },
+  empRole: { fontSize: 10, color: "#9E9E9E", fontWeight: "500" },
+  separator: { height: 8 },
+
+  // Empty
+  emptyState: {
+    alignItems: "center",
+    paddingVertical: 60,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  emptyText: {
+    fontSize: 13,
+    color: "#9E9E9E",
+    textAlign: "center",
+    lineHeight: 18,
+  },
+
+  // Button
+  addEmpBtn: {
+    marginHorizontal: 16,
+    marginTop: 20,
+    marginBottom: 20,
+    overflow: "hidden",
+    borderRadius: 12,
+  },
+  gradientBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+  },
+  addEmpBtnText: { fontSize: 16, fontWeight: "700", color: "#FFFFFF" },
 });
 
 export default HREmployeesScreen;

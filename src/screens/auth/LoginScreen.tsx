@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import {
   View,
   Text,
@@ -10,22 +10,36 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useDispatch } from "react-redux";
 import { authenticate } from "../../store/slices/authSlice";
 import { fetchAppData } from "../../store/fetchAppData";
 import { AppDispatch } from "../../store";
 import { AUTH_STORAGE_KEY } from "../../services/api";
-import { ADMIN_THEME } from "../../constants/adminTheme";
-import { HR_THEME } from "../../constants/hrTheme";
 import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 
-const LOGIN_URL = "https://hrms-backend-biit.onrender.com/api/auth/signin";
+const LOGIN_URL = "https://hrms-backend-biit.onrender.com/api/entities/signin";
 
 const DEFAULT_CREDENTIALS = {
   admin: { email: "admin@company.com", password: "admin123" },
   hr: { email: "hr@hansvl.com", password: "hr123" },
+};
+
+const ROLE_COLORS = {
+  admin: {
+    primary: "#910412",
+    gradient: ["#910412", "#c41e3a", "#6b0a0e"] as const,
+    glow: "rgba(145, 4, 18, 0.55)",
+    orb: "rgba(145, 4, 18, 0.45)",
+  },
+  hr: {
+    primary: "#0343a8",
+    gradient: ["#0343a8", "#1565c0", "#022a6b"] as const,
+    glow: "rgba(3, 67, 168, 0.55)",
+    orb: "rgba(3, 67, 168, 0.45)",
+  },
 };
 
 const resolveRoleFromEmail = (email: string): "admin" | "hr" | null => {
@@ -44,7 +58,7 @@ const LoginScreen = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const theme = role === "admin" ? ADMIN_THEME : HR_THEME;
+  const roleColor = ROLE_COLORS[role];
 
   const handleRoleSelect = (selectedRole: "admin" | "hr") => {
     setRole(selectedRole);
@@ -88,7 +102,7 @@ const LoginScreen = () => {
       await AsyncStorage.setItem(AUTH_STORAGE_KEY, trimmedEmail);
 
       dispatch(authenticate({ email: trimmedEmail, role: resolvedRole }));
-      await dispatch(fetchAppData(trimmedEmail));
+      await fetchAppData(dispatch, trimmedEmail);
     } catch {
       setError("Invalid email or password");
     } finally {
@@ -97,159 +111,386 @@ const LoginScreen = () => {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
-      <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.logoContainer}>
-          <View style={[styles.logo, { backgroundColor: theme.primary }]}>
-            <Text style={styles.logoText}>HR</Text>
-          </View>
-          <Text style={styles.appName}>Whizzon HRMS</Text>
-          <Text style={styles.appSubtitle}>Human Resource Management System</Text>
-        </View>
+    <View style={styles.root}>
+      <StatusBar style="light" />
+      <LinearGradient
+        colors={["#050508", "#0a0a12", "#0d0d18", "#080810"]}
+        locations={[0, 0.35, 0.7, 1]}
+        style={StyleSheet.absoluteFill}
+      />
 
-        <View style={styles.roleSelector}>
-          <TouchableOpacity
-            style={[
-              styles.roleBtn,
-              role === "admin" && {
-                backgroundColor: ADMIN_THEME.primary,
-                borderColor: ADMIN_THEME.primary,
-              },
-            ]}
-            onPress={() => handleRoleSelect("admin")}
-            disabled={loading}
-          >
-            <Text style={[styles.roleBtnText, role === "admin" && styles.roleBtnTextActive]}>
-              Admin
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.roleBtn,
-              role === "hr" && {
-                backgroundColor: HR_THEME.primary,
-                borderColor: HR_THEME.primary,
-              },
-            ]}
-            onPress={() => handleRoleSelect("hr")}
-            disabled={loading}
-          >
-            <Text style={[styles.roleBtnText, role === "hr" && styles.roleBtnTextActive]}>
-              HR Manager
-            </Text>
-          </TouchableOpacity>
-        </View>
+      <View
+        style={[
+          styles.orb,
+          styles.orbTop,
+          { backgroundColor: ROLE_COLORS.admin.orb, shadowColor: ROLE_COLORS.admin.primary },
+        ]}
+      />
+      <View
+        style={[
+          styles.orb,
+          styles.orbBottom,
+          { backgroundColor: ROLE_COLORS.hr.orb, shadowColor: ROLE_COLORS.hr.primary },
+        ]}
+      />
 
-        <View style={styles.form}>
-          <Text style={[styles.portalLabel, { color: theme.primary }]}>{theme.portalLabel}</Text>
-
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-
-          <View style={styles.inputContainer}>
-            <Ionicons name="mail-outline" size={20} color="#757575" style={styles.inputIcon} />
-            <TextInput
-              style={styles.input}
-              placeholder="Email"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              editable={!loading}
-            />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.header}>
+            <Text style={styles.appName}>Whizzon HRMS</Text>
+            <Text style={styles.appSubtitle}>Smart Workforce Management</Text>
           </View>
 
-          <View style={styles.inputContainer}>
-            <Ionicons name="lock-closed-outline" size={20} color="#757575" style={styles.inputIcon} />
-            <TextInput
-              style={styles.input}
-              placeholder="Password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              editable={!loading}
-            />
-            <TouchableOpacity onPress={() => setShowPassword(!showPassword)} disabled={loading}>
+          <View style={styles.glassCard}>
+            <Text style={styles.cardTitle}>Sign in to continue</Text>
+
+            <View style={styles.roleSelector}>
+              <TouchableOpacity
+                style={[
+                  styles.roleBtn,
+                  role === "admin" && [
+                    styles.roleBtnSelected,
+                    {
+                      borderColor: ROLE_COLORS.admin.primary,
+                      shadowColor: ROLE_COLORS.admin.primary,
+                    },
+                  ],
+                ]}
+                onPress={() => handleRoleSelect("admin")}
+                disabled={loading}
+                activeOpacity={0.85}
+              >
+                {role === "admin" && (
+                  <View
+                    style={[
+                      styles.roleGlow,
+                      { backgroundColor: ROLE_COLORS.admin.glow },
+                    ]}
+                  />
+                )}
+                <Text
+                  style={[
+                    styles.roleBtnText,
+                    role === "admin" && { color: "#FFFFFF" },
+                  ]}
+                >
+                  Admin
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.roleBtn,
+                  role === "hr" && [
+                    styles.roleBtnSelected,
+                    {
+                      borderColor: ROLE_COLORS.hr.primary,
+                      shadowColor: ROLE_COLORS.hr.primary,
+                    },
+                  ],
+                ]}
+                onPress={() => handleRoleSelect("hr")}
+                disabled={loading}
+                activeOpacity={0.85}
+              >
+                {role === "hr" && (
+                  <View
+                    style={[styles.roleGlow, { backgroundColor: ROLE_COLORS.hr.glow }]}
+                  />
+                )}
+                <Text
+                  style={[styles.roleBtnText, role === "hr" && { color: "#FFFFFF" }]}
+                >
+                  HR Manager
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+
+            <View style={styles.inputContainer}>
               <Ionicons
-                name={showPassword ? "eye-off-outline" : "eye-outline"}
+                name="person-outline"
                 size={20}
-                color="#757575"
+                color={roleColor.primary}
+                style={styles.inputIcon}
               />
+              <TextInput
+                style={styles.input}
+                placeholder="Email"
+                placeholderTextColor="rgba(255,255,255,0.35)"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                editable={!loading}
+              />
+            </View>
+
+            <View style={styles.inputContainer}>
+              <Ionicons
+                name="lock-closed-outline"
+                size={20}
+                color={roleColor.primary}
+                style={styles.inputIcon}
+              />
+              <TextInput
+                style={styles.input}
+                placeholder="Password"
+                placeholderTextColor="rgba(255,255,255,0.35)"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+                editable={!loading}
+              />
+              <TouchableOpacity
+                onPress={() => setShowPassword(!showPassword)}
+                disabled={loading}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons
+                  name={showPassword ? "eye-off-outline" : "eye-outline"}
+                  size={20}
+                  color="rgba(255,255,255,0.55)"
+                />
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              onPress={handleLogin}
+              disabled={loading}
+              activeOpacity={0.9}
+              style={[
+                styles.loginBtnOuter,
+                {
+                  shadowColor: roleColor.primary,
+                  opacity: loading ? 0.85 : 1,
+                },
+              ]}
+            >
+              <LinearGradient
+                colors={[...roleColor.gradient]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.loginBtnGradient}
+              >
+                <View style={styles.loginBtnGlass} />
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={styles.loginBtnText}>LOGIN</Text>
+                )}
+              </LinearGradient>
+            </TouchableOpacity>
+
+            <TouchableOpacity disabled={loading} activeOpacity={0.7}>
+              <Text style={[styles.forgotText, { color: roleColor.primary }]}>
+                Forgot Password?
+              </Text>
             </TouchableOpacity>
           </View>
-
-          <TouchableOpacity
-            style={[styles.loginBtn, { backgroundColor: theme.primary }, loading && styles.loginBtnDisabled]}
-            onPress={handleLogin}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
-            ) : (
-              <Text style={styles.loginBtnText}>Login</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F5F5" },
-  scroll: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  logoContainer: { alignItems: "center", marginBottom: 32 },
-  logo: {
-    width: 80,
-    height: 80,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
+  root: {
+    flex: 1,
+    backgroundColor: "#050508",
   },
-  logoText: { color: "#FFFFFF", fontSize: 28, fontWeight: "bold" },
-  appName: { fontSize: 24, fontWeight: "bold", color: "#212121" },
-  appSubtitle: { fontSize: 14, color: "#757575", marginTop: 4 },
-  roleSelector: { flexDirection: "row", marginBottom: 24, gap: 12 },
+  flex: {
+    flex: 1,
+  },
+  orb: {
+    position: "absolute",
+    borderRadius: 999,
+    opacity: 0.85,
+    ...Platform.select({
+      ios: {
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.9,
+        shadowRadius: 80,
+      },
+      android: {},
+    }),
+  },
+  orbTop: {
+    width: 280,
+    height: 280,
+    top: -80,
+    right: -60,
+  },
+  orbBottom: {
+    width: 320,
+    height: 320,
+    bottom: -100,
+    left: -80,
+  },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 40,
+  },
+  header: {
+    alignItems: "center",
+    marginBottom: 28,
+  },
+  appName: {
+    fontSize: 32,
+    fontWeight: "800",
+    color: "#FFFFFF",
+    letterSpacing: 0.5,
+  },
+  appSubtitle: {
+    fontSize: 15,
+    color: "#9E9E9E",
+    marginTop: 8,
+    letterSpacing: 0.3,
+  },
+  glassCard: {
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    padding: 24,
+    overflow: "hidden",
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.4,
+        shadowRadius: 24,
+      },
+      android: {
+        elevation: 8,
+      },
+    }),
+  },
+  cardTitle: {
+    fontSize: 14,
+    color: "rgba(255,255,255,0.45)",
+    textAlign: "center",
+    marginBottom: 20,
+    letterSpacing: 0.5,
+  },
+  roleSelector: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 20,
+  },
   roleBtn: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: "#E0E0E0",
+    paddingVertical: 14,
+    borderRadius: 14,
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    overflow: "hidden",
   },
-  roleBtnText: { fontSize: 16, fontWeight: "600", color: "#757575" },
-  roleBtnTextActive: { color: "#FFFFFF" },
-  form: { backgroundColor: "#FFFFFF", borderRadius: 12, padding: 24, elevation: 2 },
-  portalLabel: { fontSize: 18, fontWeight: "bold", marginBottom: 16, textAlign: "center" },
-  error: { color: "#E53935", marginBottom: 12, textAlign: "center" },
+  roleBtnSelected: {
+    borderWidth: 1.5,
+    ...Platform.select({
+      ios: {
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.85,
+        shadowRadius: 14,
+      },
+      android: {
+        elevation: 6,
+      },
+    }),
+  },
+  roleGlow: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0.35,
+  },
+  roleBtnText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "rgba(255,255,255,0.5)",
+    zIndex: 1,
+  },
+  error: {
+    color: "#ff6b6b",
+    marginBottom: 14,
+    textAlign: "center",
+    fontSize: 13,
+    fontWeight: "500",
+  },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.07)",
     borderWidth: 1,
-    borderColor: "#E0E0E0",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    marginBottom: 16,
-    backgroundColor: "#FAFAFA",
+    borderColor: "rgba(255,255,255,0.15)",
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    marginBottom: 14,
+    minHeight: 52,
   },
-  inputIcon: { marginRight: 8 },
-  input: { flex: 1, paddingVertical: 12, fontSize: 16, color: "#212121" },
-  loginBtn: {
+  inputIcon: {
+    marginRight: 10,
+  },
+  input: {
+    flex: 1,
     paddingVertical: 14,
-    borderRadius: 8,
+    fontSize: 16,
+    color: "#FFFFFF",
+  },
+  loginBtnOuter: {
+    marginTop: 8,
+    borderRadius: 14,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.25)",
+    ...Platform.select({
+      ios: {
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.65,
+        shadowRadius: 16,
+      },
+      android: {
+        elevation: 10,
+      },
+    }),
+  },
+  loginBtnGradient: {
+    minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 8,
-    minHeight: 48,
+    paddingVertical: 14,
   },
-  loginBtnDisabled: { opacity: 0.85 },
-  loginBtnText: { color: "#FFFFFF", fontSize: 16, fontWeight: "bold" },
+  loginBtnGlass: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(255,255,255,0.15)",
+  },
+  loginBtnText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "800",
+    letterSpacing: 1.2,
+    zIndex: 1,
+  },
+  forgotText: {
+    textAlign: "center",
+    marginTop: 18,
+    fontSize: 14,
+    fontWeight: "600",
+  },
 });
 
 export default LoginScreen;
+
+

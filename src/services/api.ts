@@ -1,4 +1,4 @@
-import {
+﻿import {
   Announcement,
   AttendanceRecord,
   AttendanceStatus,
@@ -320,7 +320,7 @@ function getWeekNumber(d: Date) {
   return Math.ceil(((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
-// --- API methods ---
+//login api's irruku
 
 export async function login(email: string, password: string): Promise<unknown> {
   const response = await fetch(`${BASE_URL}/api/auth/signin`, {
@@ -425,7 +425,66 @@ export async function punchOut(
     body: JSON.stringify(data),
   });
 }
+export interface AgentMessage {
+  id: string;
+  employee_email: string;
+  employee_name: string;
+  question: string;
+  answer: string;
+  topic: string;
+  confidence: number;
+  escalated: boolean;
+  ticket_id: string;
+  sources: string[];
+  created_date: string;
+}
 
+export interface AgentReply {
+  id: string;
+  answer: string;
+  topic: string;
+  confidence: number;
+  sources: string[];
+  escalated: boolean;
+  ticket: Record<string, unknown> | null;
+}
+
+export interface ApiTicketRequest {
+  id: string;
+  ticket_code: string;
+  subject: string;
+  category: string;
+  priority: string;
+  status: string;
+  employee_email: string;
+  employee_name: string;
+  created_date: string;
+}
+
+export async function getAgentMessages(email: string, limit: number = 20): Promise<AgentMessage[]> {
+  const response = await fetch(`${BASE_URL}/api/hr-virtual-agent/messages?limit=${limit}`, {
+    method: "GET",
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${email}` },
+  });
+  if (!response.ok) throw new Error("Authentication required");
+  const data = await response.json();
+  return normalizeList<AgentMessage>(data);
+}
+
+export async function sendAgentMessage(email: string, message: string, escalate: boolean = false): Promise<AgentReply> {
+  const response = await fetch(`${BASE_URL}/api/hr-virtual-agent/message`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${email}` },
+    body: JSON.stringify({ message, escalate }),
+  });
+  if (!response.ok) throw new Error("Failed to send message");
+  return response.json();
+}
+
+export async function getTicketRequests(email: string): Promise<ApiTicketRequest[]> {
+  const data = await request<unknown>("/api/entities/TicketRequest", { email, method: "GET" });
+  return normalizeList<ApiTicketRequest>(data);
+}
 export default {
   BASE_URL,
   AUTH_STORAGE_KEY,
@@ -445,4 +504,7 @@ export default {
   getAttendanceAdjustments,
   punchIn,
   punchOut,
+  getAgentMessages,
+  sendAgentMessage,
+  getTicketRequests,
 };

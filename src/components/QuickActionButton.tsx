@@ -14,12 +14,11 @@ const QuickActionButton: React.FC<QuickActionButtonProps> = ({
   label,
   iconName,
   iconColor,
-  iconBg,
   onPress,
 }) => {
   return (
     <TouchableOpacity style={styles.container} onPress={onPress}>
-      <View style={[styles.iconContainer, { backgroundColor: iconBg }]}>
+      <View style={[styles.iconContainer, { borderColor: iconColor }]}>
         <MaterialCommunityIcons name={iconName as any} size={24} color={iconColor} />
       </View>
       <Text style={styles.label}>{label}</Text>
@@ -37,13 +36,15 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
+    borderWidth: 1.5,
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 6,
   },
   label: {
     fontSize: 11,
-    color: "#212121",
+    color: "#FFFFFF",
     textAlign: "center",
     fontWeight: "500",
   },

@@ -1,12 +1,26 @@
 import { AppDispatch } from "./index";
+import { fetchProfiles } from "./slices/profileSlice";
 import { fetchAttendance } from "./slices/attendanceSlice";
 import { fetchEmployees } from "./slices/employeeSlice";
 import { fetchLeaves } from "./slices/leaveSlice";
+import { fetchTimesheets } from "./slices/timesheetSlice";
+import { fetchShifts } from "./slices/shiftSlice";
+import { fetchProjects } from "./slices/projectSlice";
+import { fetchAnnouncements } from "./slices/announcementSlice";
+import { fetchHolidays } from "./slices/holidaySlice";
 
-export const fetchAppData = (email: string) => async (dispatch: AppDispatch) => {
-  await Promise.all([
-    dispatch(fetchEmployees(email)),
-    dispatch(fetchAttendance(email)),
-    dispatch(fetchLeaves(email)),
-  ]);
+export const fetchAppData = async (dispatch: AppDispatch, email: string) => {
+  try {
+    dispatch(fetchEmployees(email));
+    dispatch(fetchAttendance(email));
+    dispatch(fetchLeaves(email));
+    dispatch(fetchTimesheets(email));
+    dispatch(fetchShifts(email));
+    dispatch(fetchProjects(email));
+    dispatch(fetchAnnouncements(email));
+    dispatch(fetchHolidays(email));
+    dispatch(fetchProfiles(email));
+  } catch (error) {
+    console.error("Error fetching app data:", error);
+  }
 };

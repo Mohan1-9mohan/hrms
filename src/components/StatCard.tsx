@@ -10,11 +10,11 @@ interface StatCardProps {
   iconBg: string;
 }
 
-const StatCard: React.FC<StatCardProps> = ({ title, value, iconName, iconColor, iconBg }) => {
+const StatCard: React.FC<StatCardProps> = ({ title, value, iconName, iconColor }) => {
   return (
     <View style={styles.card}>
-      <View style={[styles.iconContainer, { backgroundColor: iconBg }]}>
-        <MaterialCommunityIcons name={iconName as any} size={24} color={iconColor} />
+      <View style={[styles.iconContainer, { borderColor: iconColor }]}>
+        <MaterialCommunityIcons name={iconName as any} size={22} color={iconColor} />
       </View>
       <Text style={styles.value}>{value}</Text>
       <Text style={styles.title} numberOfLines={2}>{title}</Text>
@@ -24,33 +24,41 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, iconName, iconColor, 
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.12)",
     padding: 12,
     flex: 1,
     margin: 4,
-    elevation: 3,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 32,
+    elevation: 4,
     alignItems: "center",
-    minHeight: 110,
+    minHeight: 115,
     justifyContent: "center",
   },
   iconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    backgroundColor: "rgba(255, 255, 255, 0.03)",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 8,
+    marginBottom: 6,
   },
   value: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: "bold",
-    color: "#212121",
+    color: "#FFFFFF",
     marginBottom: 4,
   },
   title: {
     fontSize: 10,
-    color: "#757575",
+    color: "#A0A0A0",
     fontWeight: "600",
     textTransform: "uppercase",
     textAlign: "center",
