@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { DrawerActions, useNavigation } from "@react-navigation/native";
 import { useSelector, shallowEqual } from "react-redux";
@@ -11,7 +11,7 @@ import AnimatedOrb from "../../components/AnimatedOrb";
 
 const ShiftsScreen = () => {
   const navigation = useNavigation<any>();
-  const shifts = useSelector((state: RootState) => state.shifts?.list ?? [], shallowEqual);
+  const shifts = useSelector((state: RootState) => state.shift?.list ?? [], shallowEqual);
   const morning = shifts.filter((s) => s.shiftType === "Morning");
   const evening = shifts.filter((s) => s.shiftType === "Evening");
   const night = shifts.filter((s) => s.shiftType === "Night");
@@ -38,7 +38,7 @@ const ShiftsScreen = () => {
       <AnimatedOrb style={styles.orb2} />
 
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
+        <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
           <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.title}>Shifts</Text>

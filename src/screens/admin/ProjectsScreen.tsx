@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from "react-native";
 import { DrawerActions, useNavigation } from "@react-navigation/native";
 import { useSelector, shallowEqual } from "react-redux";
@@ -10,7 +10,7 @@ import AnimatedOrb from "../../components/AnimatedOrb";
 
 const ProjectsScreen = () => {
   const navigation = useNavigation<any>();
-  const projects = useSelector((state: RootState) => state.projects?.list ?? [], shallowEqual);
+  const projects = useSelector((state: RootState) => state.project?.list ?? [], shallowEqual);
 
   return (
     <View style={styles.container}>
@@ -22,7 +22,7 @@ const ProjectsScreen = () => {
       <AnimatedOrb style={styles.orb2} />
 
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
+        <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
           <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.title}>Projects</Text>
@@ -35,7 +35,7 @@ const ProjectsScreen = () => {
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Text style={styles.name}>{item.name}</Text>
-            <Text style={styles.meta}>Deadline: {item.deadline} â€¢ {item.status}</Text>
+            <Text style={styles.meta}>Deadline: {item.deadline} • {item.status}</Text>
             <Text style={styles.team}>Team: {item.team.join(", ")}</Text>
             <View style={styles.progressBg}>
               <View style={[styles.progressFill, { width: `${item.progress}%`, backgroundColor: ADMIN_THEME.primary }]} />

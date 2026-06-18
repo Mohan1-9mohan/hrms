@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ScrollView } from "react-native";
 import { DrawerActions, useNavigation } from "@react-navigation/native";
 import { useSelector, shallowEqual } from "react-redux";
@@ -14,7 +14,7 @@ const weeks = ["Week 21", "Week 20", "Week 19"];
 const TimesheetsScreen = () => {
   const navigation = useNavigation<any>();
   const [week, setWeek] = useState("Week 21");
-  const timesheets = useSelector((state: RootState) => state.timesheets?.list ?? [], shallowEqual);
+  const timesheets = useSelector((state: RootState) => state.timesheet?.list ?? [], shallowEqual);
   const filtered = timesheets.filter((t) => t.week === week);
 
   const getBadgeColors = (status: TimesheetStatus) => {
@@ -49,7 +49,7 @@ const TimesheetsScreen = () => {
       <AnimatedOrb style={styles.orb2} />
 
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
+        <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
           <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.title}>Timesheets</Text>
@@ -74,7 +74,7 @@ const TimesheetsScreen = () => {
           return (
             <View style={styles.card}>
               <Text style={styles.name}>{item.employeeName}</Text>
-              <Text style={styles.meta}>{item.project} â€¢ {item.hours}h â€¢ {item.date}</Text>
+              <Text style={styles.meta}>{item.project} • {item.hours}h • {item.date}</Text>
               <View style={[styles.badge, { backgroundColor: badge.bg, borderColor: badge.border }]}>
                 <Text style={[styles.badgeText, { color: badge.text }]}>{item.status}</Text>
               </View>

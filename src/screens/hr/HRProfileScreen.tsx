@@ -72,7 +72,7 @@ const HRProfileScreen = () => {
 
       {/* Top Bar */}
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.navigate("Dashboard")} style={styles.backBtn}>
+        <TouchableOpacity onPress={() => navigation.navigate("HomeTabs")} style={styles.backBtn}>
           <MaterialCommunityIcons name="arrow-left" size={24} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.topTitle}>My Profile</Text>

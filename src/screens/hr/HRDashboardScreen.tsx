@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   FlatList,
+  Modal,
   ScrollView,
   TouchableOpacity,
   Platform,
@@ -11,7 +12,9 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import AnimatedOrb from "../../components/AnimatedOrb";
 import { useNavigation, DrawerActions } from "@react-navigation/native";
-import { useSelector, shallowEqual } from "react-redux";
+import { useSelector, useDispatch, shallowEqual } from "react-redux";
+import { AppDispatch } from "../../store";
+import { markNotificationRead } from "../../store/slices/notificationSlice";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import QuickActionButton from "../../components/QuickActionButton";
 import { RootState } from "../../store";
@@ -45,12 +48,17 @@ const GlassStat = ({ title, value, iconName }: GlassStatProps) => (
 
 const HRDashboardScreen = () => {
   const navigation = useNavigation<any>();
+  const notifCount = useSelector((state: RootState) => (state as any).notifications?.unreadCount ?? 0);
+  const dispatch = useDispatch<AppDispatch>();
+  const notifications = useSelector((state: RootState) => (state as any).notifications?.list ?? [], shallowEqual);
+  const userEmail = useSelector((state: RootState) => (state as any).auth?.user?.email ?? "");
+  const [notifModalVisible, setNotifModalVisible] = useState(false);
   const employees = useSelector((state: RootState) => state.employees?.list ?? [], shallowEqual) as Employee[];
   const records = useSelector((state: RootState) => state.attendance?.records ?? [], shallowEqual) as AttendanceRecord[];
   const requests = useSelector((state: RootState) => state.leave?.requests ?? [], shallowEqual) as LeaveRequest[];
   const timesheets = useSelector((state: RootState) => state.timesheet?.list ?? []);
 const projects = useSelector((state: RootState) => state.project?.list ?? []);
-  // ── Attendance clock state ──────────────────────────────────────────────────
+  // -- Attendance clock state --------------------------------------------------
   const [isPunchedIn, setIsPunchedIn] = useState(false);
   const [isPunchedOut, setIsPunchedOut] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -93,7 +101,7 @@ const projects = useSelector((state: RootState) => state.project?.list ?? []);
   };
 
   const statusLabel = isPunchedIn ? "Working" : isPunchedOut ? "Punched Out" : "Not started";
-  // ───────────────────────────────────────────────────────────────────────────
+  // ---------------------------------------------------------------------------
 
   const today = new Date().toLocaleDateString("en-US", {
     weekday: "long", year: "numeric", month: "long", day: "numeric",
@@ -134,6 +142,7 @@ const projects = useSelector((state: RootState) => state.project?.list ?? []);
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
 
   return (
+    <>
     <View style={styles.root}>
       <LinearGradient
         colors={["#000a1a", "#000814", "#0D0D0D", "#0D0D0D"]}
@@ -144,7 +153,7 @@ const projects = useSelector((state: RootState) => state.project?.list ?? []);
       <AnimatedOrb style={styles.orb2} />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        {/* ── Header ─────────────────────────────────────────────────────── */}
+        {/* -- Header ------------------------------------------------------- */}
         <View style={styles.header}>
           <TouchableOpacity
             onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}
@@ -165,10 +174,10 @@ const projects = useSelector((state: RootState) => state.project?.list ?? []);
           </View>
 
           <View style={styles.headerRight}>
-            <TouchableOpacity style={styles.bellBtn}>
+            <TouchableOpacity style={styles.bellBtn} onPress={() => setNotifModalVisible(true)}>
               <MaterialCommunityIcons name="bell-outline" size={22} color="#FFFFFF" />
               <View style={[styles.bellBadge, { backgroundColor: ACCENT }]}>
-                <Text style={styles.bellBadgeText}>2</Text>
+                <Text style={styles.bellBadgeText}>{notifCount}</Text>
               </View>
             </TouchableOpacity>
           </View>
@@ -176,7 +185,7 @@ const projects = useSelector((state: RootState) => state.project?.list ?? []);
 
         <View style={styles.content}>
 
-          {/* ── Attendance Card ────────────────────────────────────────────── */}
+          {/* -- Attendance Card ---------------------------------------------- */}
           <View style={styles.attendanceCard}>
             <Text style={styles.employeeId}>HR-105</Text>
             <Text style={styles.currentTimeLabel}>CURRENT TIME</Text>
@@ -217,7 +226,7 @@ const projects = useSelector((state: RootState) => state.project?.list ?? []);
             </View>
           </View>
 
-          {/* ── Quick Actions ──────────────────────────────────────────────── */}
+          {/* -- Quick Actions ------------------------------------------------ */}
           <View style={styles.glassPanel}>
             <Text style={styles.sectionTitle}>Quick Actions</Text>
             <View style={styles.quickActionsGrid}>
@@ -225,11 +234,11 @@ const projects = useSelector((state: RootState) => state.project?.list ?? []);
               <QuickActionButton label="My Projects" iconName="briefcase" iconColor={ACCENT} iconBg="rgba(3, 67, 168, 0.2)" onPress={() => navigation.navigate("Projects")} />
               <QuickActionButton label="Timesheets" iconName="clock" iconColor={ACCENT} iconBg="rgba(3, 67, 168, 0.2)" onPress={() => navigation.navigate("Timesheets")} />
               <QuickActionButton label="Shifts" iconName="calendar" iconColor={ACCENT} iconBg="rgba(3, 67, 168, 0.2)" onPress={() => navigation.navigate("Shifts")} />
-              <QuickActionButton label="HR Agent" iconName="robot" iconColor={ACCENT} iconBg="rgba(3, 67, 168, 0.2)" onPress={() => navigation.getParent("HRDrawer")?.navigate("HRAgent")} />
+              <QuickActionButton label="HR Agent" iconName="robot" iconColor={ACCENT} iconBg="rgba(3, 67, 168, 0.2)" onPress={() => navigation.getParent()?.navigate("HRAgent" as never)} />
             </View>
           </View>
 
-          {/* ── Stats Grid ────────────────────────────────────────────────── */}
+          {/* -- Stats Grid -------------------------------------------------- */}
           <View style={styles.statsRow}>
             <GlassStat title="EMPLOYEES" value={totalEmployees} iconName="account-group" />
             <GlassStat title="PENDING LEAVES" value={pendingLeaves} iconName="beach" />
@@ -244,7 +253,7 @@ const projects = useSelector((state: RootState) => state.project?.list ?? []);
             <GlassStat title="NOT YET LOGGED IN" value={notYetLoggedIn} iconName="account-off" />
           </View>
 
-          {/* ── Recent Activity ───────────────────────────────────────────── */}
+          {/* -- Recent Activity --------------------------------------------- */}
           <View style={styles.activityContainer}>
             <Text style={styles.sectionTitle}>Recent Activity</Text>
             <FlatList
@@ -276,6 +285,62 @@ const projects = useSelector((state: RootState) => state.project?.list ?? []);
         </View>
       </ScrollView>
     </View>
+      <Modal
+        visible={notifModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setNotifModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.notifOverlay}
+          activeOpacity={1}
+          onPress={() => setNotifModalVisible(false)}
+        >
+          <View style={styles.notifPanel}>
+            <View style={styles.notifPanelHeader}>
+              <Text style={styles.notifPanelTitle}>Notifications</Text>
+              {notifCount > 0 && (
+                <TouchableOpacity
+                  onPress={() => {
+                    notifications
+                      .filter((n: any) => n.status !== "read")
+                      .forEach((n: any) => dispatch(markNotificationRead({ email: userEmail, id: n.id })));
+                  }}
+                >
+                  <Text style={styles.notifMarkAll}>Mark all read</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+            <FlatList
+              data={notifications}
+              keyExtractor={(item: any) => item.id}
+              style={styles.notifList}
+              ListEmptyComponent={
+                <Text style={styles.notifEmpty}>No notifications yet</Text>
+              }
+              renderItem={({ item }: any) => (
+                <TouchableOpacity
+                  style={[styles.notifItem, item.status !== "read" && styles.notifItemUnread]}
+                  onPress={() => {
+                    if (item.status !== "read") {
+                      dispatch(markNotificationRead({ email: userEmail, id: item.id }));
+                    }
+                  }}
+                >
+                  <View style={styles.notifItemDot}>
+                    {item.status !== "read" && <View style={styles.notifUnreadDot} />}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.notifItemTitle}>{item.title}</Text>
+                    <Text style={styles.notifItemMessage} numberOfLines={2}>{item.message}</Text>
+                  </View>
+                </TouchableOpacity>
+              )}
+            />
+          </View>
+        </TouchableOpacity>
+      </Modal>
+    </>
   );
 };
 
@@ -291,7 +356,7 @@ const styles = StyleSheet.create({
   },
   scroll: { paddingBottom: 80 },
 
-  // ── Header ──────────────────────────────────────────────────────────────────
+  // -- Header ------------------------------------------------------------------
   header: {
     flexDirection: "row", justifyContent: "space-between",
     alignItems: "center", paddingHorizontal: 16,
@@ -316,7 +381,7 @@ const styles = StyleSheet.create({
   avatarText: { color: "#FFFFFF", fontWeight: "bold", fontSize: 13 },
   content: { padding: 16, zIndex: 2 },
 
-  // ── Attendance Card ──────────────────────────────────────────────────────────
+  // -- Attendance Card ----------------------------------------------------------
   attendanceCard: {
     backgroundColor: "rgba(3, 67, 168, 0.2)",
     borderRadius: 20,
@@ -431,7 +496,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 
-  // ── Stats ────────────────────────────────────────────────────────────────────
+  // -- Stats --------------------------------------------------------------------
   statsRow: { flexDirection: "row", marginBottom: 8 },
   glassStatCard: {
     flex: 1, marginHorizontal: 4,
@@ -455,7 +520,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase", textAlign: "center", letterSpacing: 1.5,
   },
 
-  // ── Glass Panel (Quick Actions) ───────────────────────────────────────────────
+  // -- Glass Panel (Quick Actions) -----------------------------------------------
   glassPanel: {
     backgroundColor: "rgba(255,255,255,0.05)", borderRadius: 20,
     borderWidth: 1, borderColor: "rgba(255, 255, 255, 0.12)",
@@ -469,7 +534,7 @@ const styles = StyleSheet.create({
   },
   quickActionsGrid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 8, paddingBottom: 16 },
 
-  // ── Recent Activity ──────────────────────────────────────────────────────────
+  // -- Recent Activity ----------------------------------------------------------
   activityContainer: {
     backgroundColor: "rgba(255,255,255,0.05)", borderRadius: 20,
     borderWidth: 1, borderColor: "rgba(255, 255, 255, 0.12)",
@@ -495,6 +560,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8, paddingVertical: 4,
     borderRadius: 6, borderWidth: 1,
   },
+  notifOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-start", alignItems: "flex-end" },
+  notifPanel: { width: 320, maxHeight: 420, marginTop: 70, marginRight: 16, backgroundColor: "#13243f", borderRadius: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", overflow: "hidden" },
+  notifPanelHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.1)" },
+  notifPanelTitle: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+  notifMarkAll: { color: "#6ba3ff", fontSize: 12, fontWeight: "600" },
+  notifList: { maxHeight: 340 },
+  notifEmpty: { color: "#A0A0A0", fontSize: 13, textAlign: "center", paddingVertical: 32 },
+  notifItem: { flexDirection: "row", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.06)" },
+  notifItemUnread: { backgroundColor: "rgba(3,67,168,0.12)" },
+  notifItemDot: { width: 18, alignItems: "center", paddingTop: 4 },
+  notifUnreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#0343a8" },
+  notifItemTitle: { color: "#FFFFFF", fontSize: 13, fontWeight: "600", marginBottom: 2 },
+  notifItemMessage: { color: "#A0A0A0", fontSize: 12, lineHeight: 17 },
 });
 
 export default HRDashboardScreen;

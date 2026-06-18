@@ -1,4 +1,4 @@
-﻿import {
+import {
   Announcement,
   AttendanceRecord,
   AttendanceStatus,
@@ -390,9 +390,34 @@ export async function getShifts(email: string): Promise<ApiShift[]> {
   return normalizeList<ApiShift>(data);
 }
 
-export async function getNotifications(email: string): Promise<unknown[]> {
-  const data = await request<unknown>("/api/entities/Notification", { email, method: "GET" });
-  return normalizeList<unknown>(data);
+export interface ApiNotification {
+  id: string;
+  type?: string;
+  status?: string;
+  recipient_email?: string;
+  recipient_name?: string;
+  actor_email?: string;
+  actor_name?: string;
+  title?: string;
+  message?: string;
+  entity_name?: string;
+  entity_id?: string;
+  created_date?: string;
+  updated_date?: string;
+}
+
+export async function getNotifications(email: string): Promise<ApiNotification[]> {
+  const filters = encodeURIComponent(JSON.stringify({ recipient_email: email }));
+  const data = await request<unknown>(`/api/entities/Notification?filters=${filters}`, { email, method: "GET" });
+  return normalizeList<ApiNotification>(data);
+}
+
+export async function markNotificationRead(email: string, id: string): Promise<ApiNotification> {
+  return request<ApiNotification>(`/api/entities/Notification/${id}`, {
+    email,
+    method: "PUT",
+    body: JSON.stringify({ status: "read" }),
+  });
 }
 
 export async function getAttendanceAdjustments(email: string): Promise<unknown[]> {
@@ -485,6 +510,55 @@ export async function getTicketRequests(email: string): Promise<ApiTicketRequest
   const data = await request<unknown>("/api/entities/TicketRequest", { email, method: "GET" });
   return normalizeList<ApiTicketRequest>(data);
 }
+export interface ApiBenefitEnrollment {
+  id?: string;
+  plan_name?: string;
+  relationship?: string;
+  employee_email?: string;
+  status?: string;
+}
+
+export async function createLeaveRequest(
+  email: string,
+  data: Record<string, unknown>
+): Promise<ApiLeaveRequest> {
+  return request<ApiLeaveRequest>("/api/entities/LeaveRequest", {
+    email,
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function getMyProfile(email: string): Promise<ApiEmployee | null> {
+  const profiles = await getEmployeeProfiles(email);
+  return profiles[0] || null;
+}
+
+export async function updateEmployeeProfile(
+  email: string,
+  id: string,
+  data: Record<string, unknown>
+): Promise<ApiEmployee> {
+  return request<ApiEmployee>(`/api/entities/EmployeeProfile/${id}`, {
+    email,
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+// NOTE: "BenefitEnrollment" is a best-guess entity name following your
+// existing REST convention. Update the path below if your backend uses
+// a different one (e.g. /api/entities/Benefit).
+export async function createBenefitEnrollment(
+  email: string,
+  data: Record<string, unknown>
+): Promise<ApiBenefitEnrollment> {
+  return request<ApiBenefitEnrollment>("/api/entities/BenefitEnrollment", {
+    email,
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
 export default {
   BASE_URL,
   AUTH_STORAGE_KEY,
@@ -501,10 +575,15 @@ export default {
   getProjects,
   getShifts,
   getNotifications,
+  markNotificationRead,
   getAttendanceAdjustments,
   punchIn,
   punchOut,
   getAgentMessages,
   sendAgentMessage,
   getTicketRequests,
+  createLeaveRequest,
+  getMyProfile,
+  updateEmployeeProfile,
+  createBenefitEnrollment,
 };

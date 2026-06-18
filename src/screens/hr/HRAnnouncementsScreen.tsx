@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { DrawerActions, useNavigation } from "@react-navigation/native";
@@ -10,7 +10,7 @@ import AnimatedOrb from "../../components/AnimatedOrb";
 
 const HRAnnouncementsScreen = () => {
   const navigation = useNavigation<any>();
-  const announcements = useSelector((state: RootState) => state.announcements?.list ?? [], shallowEqual);
+  const announcements = useSelector((state: RootState) => state.announcement?.list ?? [], shallowEqual);
 
   return (
     <View style={styles.container}>
@@ -22,7 +22,7 @@ const HRAnnouncementsScreen = () => {
       <AnimatedOrb style={styles.orb2} />
 
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
+        <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
           <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.title}>Announcements</Text>

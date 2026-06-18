@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -94,7 +94,7 @@ const EmployeesScreen = () => {
 
       {/* Header */}
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
+        <TouchableOpacity onPress={() => { let nav: any = navigation; while (nav) { if (nav.getState?.()?.type === "drawer") { nav.dispatch(DrawerActions.openDrawer()); return; } nav = nav.getParent?.(); } }}>
           <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.title}>Employee Directory</Text>
@@ -130,7 +130,7 @@ const EmployeesScreen = () => {
               <View style={styles.info}>
                 <Text style={styles.name}>{item.name}</Text>
                 <Text style={styles.empId}>{item.id}</Text>
-                <Text style={styles.meta}>{item.role} â€¢ {item.department}</Text>
+                <Text style={styles.meta}>{item.role} • {item.department}</Text>
               </View>
               <View style={styles.rightSection}>
                 <View style={[styles.badge, { backgroundColor: badge.bg, borderColor: badge.border }]}>

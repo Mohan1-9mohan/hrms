@@ -1,5 +1,6 @@
-﻿import React, { useState, useEffect, useRef } from "react";
-import { View, Text, StyleSheet, FlatList, ScrollView } from "react-native";
+import React, { useState, useEffect, useRef } from "react";
+import { View, Text, StyleSheet, FlatList, Modal, ScrollView } from "react-native";
+import { markNotificationRead } from "../../store/slices/notificationSlice";
 import { DrawerActions, useNavigation } from "@react-navigation/native";
 import { TouchableOpacity } from "react-native";
 import Header from "../../components/Header";
@@ -24,6 +25,10 @@ const records = useSelector((state: RootState) => state.attendance?.records ?? [
 const requests = useSelector((state: RootState) => state.leave?.requests ?? []);
 const timesheets = useSelector((state: RootState) => state.timesheet?.list ?? []);
 const user = useSelector((state: RootState) => state.auth.user);
+  const notifCount = useSelector((state: RootState) => (state as any).notifications?.unreadCount ?? 0);
+  const notifications = useSelector((state: RootState) => (state as any).notifications?.list ?? []);
+  const userEmail = useSelector((state: RootState) => (state as any).auth?.user?.email ?? "");
+  const [notifModalVisible, setNotifModalVisible] = useState(false);
 
   const [isPunchedIn, setIsPunchedIn] = useState(false);
   const [isPunchedOut, setIsPunchedOut] = useState(false);
@@ -178,6 +183,7 @@ const user = useSelector((state: RootState) => state.auth.user);
     .slice(0, 10);
 
   return (
+    <>
     <View style={styles.container}>
       <LinearGradient
         colors={["#1a0000", "#0D0D0D", "#1a0005"]}
@@ -188,7 +194,7 @@ const user = useSelector((state: RootState) => state.auth.user);
 
       <TouchableOpacity
         style={styles.menuRow}
-        onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}
+        onPress={() => { let nav: any = navigation; while (nav) { if (nav.getState?.()?.type === "drawer") { nav.dispatch(DrawerActions.openDrawer()); return; } nav = nav.getParent?.(); } }}
       >
         <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
       </TouchableOpacity>
@@ -200,7 +206,8 @@ const user = useSelector((state: RootState) => state.auth.user);
           primaryColor={ADMIN_THEME.primary}
           avatarText="AU"
           userName="Admin User"
-          notificationCount={3}
+          notificationCount={notifCount}
+          onNotificationPress={() => setNotifModalVisible(true)}
           onProfilePress={() => navigation.navigate("Profile")}
         />
 
@@ -328,6 +335,62 @@ const user = useSelector((state: RootState) => state.auth.user);
         </View>
       </ScrollView>
     </View>
+      <Modal
+        visible={notifModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setNotifModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.notifOverlay}
+          activeOpacity={1}
+          onPress={() => setNotifModalVisible(false)}
+        >
+          <View style={styles.notifPanel}>
+            <View style={styles.notifPanelHeader}>
+              <Text style={styles.notifPanelTitle}>Notifications</Text>
+              {notifCount > 0 && (
+                <TouchableOpacity
+                  onPress={() => {
+                    notifications
+                      .filter((n: any) => n.status !== "read")
+                      .forEach((n: any) => dispatch(markNotificationRead({ email: userEmail, id: n.id })));
+                  }}
+                >
+                  <Text style={styles.notifMarkAll}>Mark all read</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+            <FlatList
+              data={notifications}
+              keyExtractor={(item: any) => item.id}
+              style={styles.notifList}
+              ListEmptyComponent={
+                <Text style={styles.notifEmpty}>No notifications yet</Text>
+              }
+              renderItem={({ item }: any) => (
+                <TouchableOpacity
+                  style={[styles.notifItem, item.status !== "read" && styles.notifItemUnread]}
+                  onPress={() => {
+                    if (item.status !== "read") {
+                      dispatch(markNotificationRead({ email: userEmail, id: item.id }));
+                    }
+                  }}
+                >
+                  <View style={styles.notifItemDot}>
+                    {item.status !== "read" && <View style={styles.notifUnreadDot} />}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.notifItemTitle}>{item.title}</Text>
+                    <Text style={styles.notifItemMessage} numberOfLines={2}>{item.message}</Text>
+                  </View>
+                </TouchableOpacity>
+              )}
+            />
+          </View>
+        </TouchableOpacity>
+      </Modal>
+    </>
   );
 };
 
@@ -491,6 +554,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingBottom: 16,
   },
+  notifOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-start", alignItems: "flex-end" },
+  notifPanel: { width: 320, maxHeight: 420, marginTop: 70, marginRight: 16, backgroundColor: "#1a0000", borderRadius: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", overflow: "hidden" },
+  notifPanelHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.1)" },
+  notifPanelTitle: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+  notifMarkAll: { color: "#910412", fontSize: 12, fontWeight: "600" },
+  notifList: { maxHeight: 340 },
+  notifEmpty: { color: "#A0A0A0", fontSize: 13, textAlign: "center", paddingVertical: 32 },
+  notifItem: { flexDirection: "row", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.06)" },
+  notifItemUnread: { backgroundColor: "rgba(145,4,18,0.12)" },
+  notifItemDot: { width: 18, alignItems: "center", paddingTop: 4 },
+  notifUnreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#910412" },
+  notifItemTitle: { color: "#FFFFFF", fontSize: 13, fontWeight: "600", marginBottom: 2 },
+  notifItemMessage: { color: "#A0A0A0", fontSize: 12, lineHeight: 17 },
 });
 
 export default AdminDashboardScreen;

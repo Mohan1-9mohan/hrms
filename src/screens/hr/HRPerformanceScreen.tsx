@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { DrawerActions, useNavigation } from "@react-navigation/native";
@@ -19,7 +19,7 @@ const HRPerformanceScreen = () => {
       <AnimatedOrb style={styles.orb2} />
 
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
+        <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
           <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.title}>Performance</Text>
@@ -33,7 +33,7 @@ const HRPerformanceScreen = () => {
           <View style={styles.card}>
             <Text style={styles.name}>{item.employeeName}</Text>
             <Text style={styles.role}>{item.role}</Text>
-            <Text style={styles.stars}>{"★".repeat(Math.floor(item.rating))}{"☆".repeat(5 - Math.floor(item.rating))} ({item.rating})</Text>
+            <Text style={styles.stars}>{"?".repeat(Math.floor(item.rating))}{"?".repeat(5 - Math.floor(item.rating))} ({item.rating})</Text>
             <Text style={styles.comment}>{item.comment}</Text>
           </View>
         )}

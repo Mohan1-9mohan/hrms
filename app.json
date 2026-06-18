@@ -1,4 +1,4 @@
-{
+﻿{
   "expo": {
     "name": "Whizzon HRMS",
     "slug": "whizzon-hrms",
@@ -11,6 +11,7 @@
       "backgroundColor": "#ffffff"
     },
     "android": {
+      "statusBar": { "backgroundColor": "#0D0D0D", "barStyle": "light-content", "translucent": false },
       "package": "com.mohankumar_batman.whizzonhrms",
       "adaptiveIcon": {
         "backgroundColor": "#ffffff"

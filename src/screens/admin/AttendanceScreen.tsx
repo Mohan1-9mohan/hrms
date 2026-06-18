@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import {
   View, Text, StyleSheet, FlatList,
   TouchableOpacity, ScrollView, Platform,
@@ -98,7 +98,7 @@ const AttendanceScreen = () => {
 
       {/* Header */}
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
+        <TouchableOpacity onPress={() => { let nav: any = navigation; while (nav) { if (nav.getState?.()?.type === "drawer") { nav.dispatch(DrawerActions.openDrawer()); return; } nav = nav.getParent?.(); } }}>
           <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.title}>Attendance</Text>
@@ -161,7 +161,7 @@ const AttendanceScreen = () => {
               <View style={styles.cardInfo}>
                 <Text style={styles.name}>{item.employeeName}</Text>
                 <Text style={styles.time}>
-                  {item.checkIn ? `${item.checkIn} — ${item.checkOut || "Active"}` : "No check-in"}
+                  {item.checkIn ? `${item.checkIn} � ${item.checkOut || "Active"}` : "No check-in"}
                 </Text>
               </View>
               <View style={[styles.badge, { backgroundColor: badgeColors.bg, borderColor: badgeColors.border }]}>

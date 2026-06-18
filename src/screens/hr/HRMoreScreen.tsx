@@ -44,7 +44,7 @@ const HRMoreScreen = () => {
             <TouchableOpacity
               key={item.screen}
               style={styles.card}
-              onPress={() => navigation.navigate(item.screen)}
+              onPress={() => { if (item.screen === "HRAgent") { navigation.getParent()?.navigate("HRAgent"); } else { navigation.navigate(item.screen); } }}
             >
               <View style={[styles.iconCircle, { borderColor: HR_THEME.primary }]}>
                 <Text style={[styles.iconText, { color: "#FFFFFF" }]}>{item.label.charAt(0)}</Text>

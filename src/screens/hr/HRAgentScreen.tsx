@@ -1,8 +1,8 @@
-﻿import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View, Text, StyleSheet, FlatList, TextInput,
   TouchableOpacity, KeyboardAvoidingView, Platform,
-  ActivityIndicator, ScrollView,
+  ActivityIndicator, ScrollView, Modal,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { DrawerActions, useNavigation } from "@react-navigation/native";
@@ -11,6 +11,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RootState } from "../../store";
 import AnimatedOrb from "../../components/AnimatedOrb";
+import api from "../../services/api";
 
 const ACCENT = "#0343a8";
 const BASE_URL = "https://hrms-backend-biit.onrender.com";
@@ -40,6 +41,21 @@ const QUICK_SUGGESTIONS = [
   "How many leaves do I have?",
 ];
 
+const LEAVE_TYPE_OPTIONS = [
+  { label: "Casual Leave", value: "casual" },
+  { label: "Sick Leave", value: "sick" },
+  { label: "Earned Leave", value: "earned" },
+  { label: "Paid Leave", value: "paid" },
+  { label: "Unpaid Leave", value: "unpaid" },
+];
+
+const RELATIONSHIP_OPTIONS = [
+  { label: "Self", value: "self" },
+  { label: "Spouse", value: "spouse" },
+  { label: "Child", value: "child" },
+  { label: "Parent", value: "parent" },
+];
+
 interface ChatMessage {
   id: string;
   type: "user" | "agent";
@@ -63,11 +79,97 @@ interface TicketItem {
   created_date: string;
 }
 
+interface DropdownOption {
+  label: string;
+  value: string;
+}
+
 const priorityColor = (p: string) => {
   if (p === "high") return "#F44336";
   if (p === "medium") return "#FF6F00";
   return "#00C853";
 };
+
+const parseDateInput = (value: string): string | null => {
+  const match = value.trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (!match) return null;
+  const [, dd, mm, yyyy] = match;
+  return `${yyyy}-${mm}-${dd}`;
+};
+
+const Dropdown = ({
+  value,
+  options,
+  placeholder,
+  onSelect,
+}: {
+  value: string;
+  options: DropdownOption[];
+  placeholder: string;
+  onSelect: (v: string) => void;
+}) => {
+  const [open, setOpen] = useState(false);
+  const selected = options.find((o) => o.value === value);
+  return (
+    <>
+      <TouchableOpacity style={styles.fieldDropdown} onPress={() => setOpen(true)}>
+        <Text style={selected ? styles.dropdownValueText : styles.dropdownPlaceholderText}>
+          {selected ? selected.label : placeholder}
+        </Text>
+        <MaterialCommunityIcons name="chevron-down" size={18} color="#A0A0A0" />
+      </TouchableOpacity>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setOpen(false)}>
+          <View style={styles.dropdownModal}>
+            {options.map((opt) => (
+              <TouchableOpacity
+                key={opt.value}
+                style={styles.dropdownOption}
+                onPress={() => {
+                  onSelect(opt.value);
+                  setOpen(false);
+                }}
+              >
+                <Text style={styles.dropdownOptionText}>{opt.label}</Text>
+                {opt.value === value && <MaterialCommunityIcons name="check" size={16} color={ACCENT} />}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </TouchableOpacity>
+      </Modal>
+    </>
+  );
+};
+
+const ActionCard = ({
+  icon,
+  title,
+  subtitle,
+  expanded,
+  onToggle,
+  children,
+}: {
+  icon: string;
+  title: string;
+  subtitle: string;
+  expanded: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) => (
+  <View style={styles.actionCard}>
+    <TouchableOpacity style={styles.actionCardHeader} onPress={onToggle}>
+      <View style={styles.actionCardIconWrap}>
+        <MaterialCommunityIcons name={icon as any} size={20} color={ACCENT} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.actionCardTitle}>{title}</Text>
+        <Text style={styles.actionCardSubtitle}>{subtitle}</Text>
+      </View>
+      <MaterialCommunityIcons name={expanded ? "chevron-up" : "chevron-down"} size={22} color="#A0A0A0" />
+    </TouchableOpacity>
+    {expanded && <View style={styles.actionCardBody}>{children}</View>}
+  </View>
+);
 
 const HRAgentScreen = () => {
   const navigation = useNavigation<any>();
@@ -78,9 +180,29 @@ const HRAgentScreen = () => {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"chat" | "tickets">("chat");
+  const [activeTab, setActiveTab] = useState<"chat" | "tickets" | "actions">("chat");
   const [escalateNext, setEscalateNext] = useState(false);
   const flatListRef = useRef<FlatList>(null);
+
+  // Actions tab state
+  const [expandedSection, setExpandedSection] = useState<"leave" | "profile" | "benefits" | null>("leave");
+  const [actionMessage, setActionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const [leaveType, setLeaveType] = useState("casual");
+  const [leaveStart, setLeaveStart] = useState("");
+  const [leaveEnd, setLeaveEnd] = useState("");
+  const [leaveReason, setLeaveReason] = useState("");
+  const [leaveSubmitting, setLeaveSubmitting] = useState(false);
+
+  const [phone, setPhone] = useState("");
+  const [personalEmail, setPersonalEmail] = useState("");
+  const [address, setAddress] = useState("");
+  const [emergencyContact, setEmergencyContact] = useState("");
+  const [profileSubmitting, setProfileSubmitting] = useState(false);
+
+  const [benefitPlan, setBenefitPlan] = useState("");
+  const [benefitRelationship, setBenefitRelationship] = useState("self");
+  const [benefitSubmitting, setBenefitSubmitting] = useState(false);
 
   useEffect(() => {
     loadHistory();
@@ -194,6 +316,101 @@ const HRAgentScreen = () => {
     catch { return ""; }
   };
 
+  // ---- Actions tab handlers ----
+
+  const handleRaiseLeave = async () => {
+    const email = await getEmail();
+    if (!email) return;
+    const start = parseDateInput(leaveStart);
+    const end = parseDateInput(leaveEnd);
+    if (!start || !end) {
+      setActionMessage({ type: "error", text: "Please enter valid dates in dd-mm-yyyy format." });
+      return;
+    }
+    setLeaveSubmitting(true);
+    setActionMessage(null);
+    try {
+      await api.createLeaveRequest(email, {
+        leave_type: leaveType,
+        start_date: start,
+        end_date: end,
+        reason: leaveReason,
+        employee_email: email,
+      });
+      setActionMessage({ type: "success", text: "Leave request submitted successfully." });
+      setLeaveStart("");
+      setLeaveEnd("");
+      setLeaveReason("");
+    } catch (err) {
+      setActionMessage({ type: "error", text: "Failed to submit leave request. Please try again." });
+    } finally {
+      setLeaveSubmitting(false);
+    }
+  };
+
+  const handleUpdateProfile = async () => {
+    const email = await getEmail();
+    if (!email) return;
+
+    const payload: Record<string, unknown> = {};
+    if (phone.trim()) payload.phone = phone.trim();
+    if (personalEmail.trim()) payload.personal_email = personalEmail.trim();
+    if (address.trim()) payload.address = address.trim();
+    if (emergencyContact.trim()) payload.emergency_contact = emergencyContact.trim();
+
+    if (Object.keys(payload).length === 0) {
+      setActionMessage({ type: "error", text: "Please fill in at least one field to update." });
+      return;
+    }
+
+    setProfileSubmitting(true);
+    setActionMessage(null);
+    try {
+      const profile = await api.getMyProfile(email);
+      if (!profile?.id) throw new Error("Profile not found");
+      await api.updateEmployeeProfile(email, profile.id, payload);
+      setActionMessage({ type: "success", text: "Personal info updated successfully." });
+      setPhone("");
+      setPersonalEmail("");
+      setAddress("");
+      setEmergencyContact("");
+    } catch (err) {
+      setActionMessage({ type: "error", text: "Failed to update personal info. Please try again." });
+    } finally {
+      setProfileSubmitting(false);
+    }
+  };
+
+  const handleEnrollBenefit = async () => {
+    const email = await getEmail();
+    if (!email) return;
+    if (!benefitPlan.trim()) {
+      setActionMessage({ type: "error", text: "Please enter a benefit plan name." });
+      return;
+    }
+    setBenefitSubmitting(true);
+    setActionMessage(null);
+    try {
+      await api.createBenefitEnrollment(email, {
+        plan_name: benefitPlan.trim(),
+        relationship: benefitRelationship,
+        employee_email: email,
+      });
+      setActionMessage({ type: "success", text: "Benefit enrollment submitted successfully." });
+      setBenefitPlan("");
+    } catch (err) {
+      setActionMessage({ type: "error", text: "Failed to submit benefit enrollment. Please try again." });
+    } finally {
+      setBenefitSubmitting(false);
+    }
+  };
+
+  const toggleSection = (section: "leave" | "profile" | "benefits") => {
+    setExpandedSection((prev) => (prev === section ? null : section));
+  };
+
+  // ---- Renderers ----
+
   const renderMessage = ({ item }: { item: ChatMessage }) => {
     const isUser = item.type === "user";
     const topicColor = item.topic ? (TOPIC_COLORS[item.topic] || ACCENT) : ACCENT;
@@ -274,6 +491,202 @@ const HRAgentScreen = () => {
     </View>
   );
 
+  const renderActionsTab = () => (
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 20 : 0}
+    >
+      <ScrollView contentContainerStyle={styles.actionsList} keyboardShouldPersistTaps="handled">
+        {actionMessage && (
+          <View
+            style={[
+              styles.actionMessageBanner,
+              actionMessage.type === "success" ? styles.actionMessageSuccess : styles.actionMessageError,
+            ]}
+          >
+            <MaterialCommunityIcons
+              name={actionMessage.type === "success" ? "check-circle-outline" : "alert-circle-outline"}
+              size={16}
+              color={actionMessage.type === "success" ? "#00C853" : "#F44336"}
+            />
+            <Text
+              style={[
+                styles.actionMessageText,
+                { color: actionMessage.type === "success" ? "#00C853" : "#F44336" },
+              ]}
+            >
+              {actionMessage.text}
+            </Text>
+            <TouchableOpacity onPress={() => setActionMessage(null)}>
+              <MaterialCommunityIcons name="close" size={16} color="#A0A0A0" />
+            </TouchableOpacity>
+          </View>
+        )}
+
+        <ActionCard
+          icon="beach"
+          title="Leave Request"
+          subtitle="Raise a new PTO / leave request"
+          expanded={expandedSection === "leave"}
+          onToggle={() => toggleSection("leave")}
+        >
+          <Text style={styles.fieldLabel}>Leave Type</Text>
+          <Dropdown
+            value={leaveType}
+            options={LEAVE_TYPE_OPTIONS}
+            placeholder="Select leave type"
+            onSelect={setLeaveType}
+          />
+
+          <View style={styles.fieldRow}>
+            <View style={styles.fieldHalf}>
+              <Text style={styles.fieldLabel}>Start Date</Text>
+              <TextInput
+                style={styles.fieldInput}
+                placeholder="dd-mm-yyyy"
+                placeholderTextColor="rgba(255,255,255,0.35)"
+                value={leaveStart}
+                onChangeText={setLeaveStart}
+                maxLength={10}
+              />
+            </View>
+            <View style={styles.fieldHalf}>
+              <Text style={styles.fieldLabel}>End Date</Text>
+              <TextInput
+                style={styles.fieldInput}
+                placeholder="dd-mm-yyyy"
+                placeholderTextColor="rgba(255,255,255,0.35)"
+                value={leaveEnd}
+                onChangeText={setLeaveEnd}
+                maxLength={10}
+              />
+            </View>
+          </View>
+
+          <Text style={styles.fieldLabel}>Reason</Text>
+          <TextInput
+            style={[styles.fieldInput, styles.fieldInputMultiline]}
+            placeholder="Reason for leave"
+            placeholderTextColor="rgba(255,255,255,0.35)"
+            value={leaveReason}
+            onChangeText={setLeaveReason}
+            multiline
+          />
+
+          <TouchableOpacity
+            style={[styles.primaryButton, leaveSubmitting && styles.primaryButtonDisabled]}
+            onPress={handleRaiseLeave}
+            disabled={leaveSubmitting}
+          >
+            {leaveSubmitting ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.primaryButtonText}>Raise Leave Request</Text>
+            )}
+          </TouchableOpacity>
+        </ActionCard>
+
+        <ActionCard
+          icon="account-edit-outline"
+          title="Personal Info"
+          subtitle="Update your contact and emergency details"
+          expanded={expandedSection === "profile"}
+          onToggle={() => toggleSection("profile")}
+        >
+          <Text style={styles.fieldLabel}>Phone</Text>
+          <TextInput
+            style={styles.fieldInput}
+            placeholder="Phone number"
+            placeholderTextColor="rgba(255,255,255,0.35)"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+          />
+
+          <Text style={styles.fieldLabel}>Personal Email</Text>
+          <TextInput
+            style={styles.fieldInput}
+            placeholder="Personal email"
+            placeholderTextColor="rgba(255,255,255,0.35)"
+            value={personalEmail}
+            onChangeText={setPersonalEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+
+          <Text style={styles.fieldLabel}>Address</Text>
+          <TextInput
+            style={styles.fieldInput}
+            placeholder="Address"
+            placeholderTextColor="rgba(255,255,255,0.35)"
+            value={address}
+            onChangeText={setAddress}
+          />
+
+          <Text style={styles.fieldLabel}>Emergency Contact</Text>
+          <TextInput
+            style={styles.fieldInput}
+            placeholder="Emergency contact number"
+            placeholderTextColor="rgba(255,255,255,0.35)"
+            value={emergencyContact}
+            onChangeText={setEmergencyContact}
+            keyboardType="phone-pad"
+          />
+
+          <TouchableOpacity
+            style={[styles.primaryButton, profileSubmitting && styles.primaryButtonDisabled]}
+            onPress={handleUpdateProfile}
+            disabled={profileSubmitting}
+          >
+            {profileSubmitting ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.primaryButtonText}>Update Personal Info</Text>
+            )}
+          </TouchableOpacity>
+        </ActionCard>
+
+        <ActionCard
+          icon="heart-outline"
+          title="Benefit Enrollment"
+          subtitle="Enroll yourself or a dependent in a benefit plan"
+          expanded={expandedSection === "benefits"}
+          onToggle={() => toggleSection("benefits")}
+        >
+          <Text style={styles.fieldLabel}>Benefit Plan Name</Text>
+          <TextInput
+            style={styles.fieldInput}
+            placeholder="e.g. Health Insurance Plan A"
+            placeholderTextColor="rgba(255,255,255,0.35)"
+            value={benefitPlan}
+            onChangeText={setBenefitPlan}
+          />
+
+          <Text style={styles.fieldLabel}>Relationship</Text>
+          <Dropdown
+            value={benefitRelationship}
+            options={RELATIONSHIP_OPTIONS}
+            placeholder="Select relationship"
+            onSelect={setBenefitRelationship}
+          />
+
+          <TouchableOpacity
+            style={[styles.primaryButton, benefitSubmitting && styles.primaryButtonDisabled]}
+            onPress={handleEnrollBenefit}
+            disabled={benefitSubmitting}
+          >
+            {benefitSubmitting ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.primaryButtonText}>Submit Enrollment</Text>
+            )}
+          </TouchableOpacity>
+        </ActionCard>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+
   return (
     <View style={styles.container}>
       <LinearGradient colors={["#000a1a", "#080f20", "#0D0D0D"]} style={StyleSheet.absoluteFillObject} />
@@ -282,7 +695,7 @@ const HRAgentScreen = () => {
 
       {/* Header */}
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
+        <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
           <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <View style={styles.topBarCenter}>
@@ -309,8 +722,12 @@ const HRAgentScreen = () => {
         <TouchableOpacity style={[styles.tab, activeTab === "tickets" && styles.tabActive]} onPress={() => setActiveTab("tickets")}>
           <MaterialCommunityIcons name="ticket-outline" size={16} color={activeTab === "tickets" ? "#FFFFFF" : "#A0A0A0"} />
           <Text style={[styles.tabText, activeTab === "tickets" && styles.tabTextActive]}>
-            My Tickets {tickets.length > 0 ? `(${tickets.length})` : ""}
+            Tickets {tickets.length > 0 ? `(${tickets.length})` : ""}
           </Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.tab, activeTab === "actions" && styles.tabActive]} onPress={() => setActiveTab("actions")}>
+          <MaterialCommunityIcons name="lightning-bolt-outline" size={16} color={activeTab === "actions" ? "#FFFFFF" : "#A0A0A0"} />
+          <Text style={[styles.tabText, activeTab === "actions" && styles.tabTextActive]}>Actions</Text>
         </TouchableOpacity>
       </View>
 
@@ -404,7 +821,7 @@ const HRAgentScreen = () => {
             </View>
           </KeyboardAvoidingView>
         </View>
-      ) : (
+      ) : activeTab === "tickets" ? (
         <FlatList
           data={tickets}
           keyExtractor={(item) => item.id}
@@ -418,6 +835,8 @@ const HRAgentScreen = () => {
             </View>
           }
         />
+      ) : (
+        renderActionsTab()
       )}
     </View>
   );
@@ -438,7 +857,7 @@ const styles = StyleSheet.create({
   tabRow: { flexDirection: "row", marginHorizontal: 16, marginBottom: 8, backgroundColor: "rgba(255,255,255,0.05)", borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", padding: 4, zIndex: 2 },
   tab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 8, borderRadius: 10, gap: 6 },
   tabActive: { backgroundColor: ACCENT },
-  tabText: { fontSize: 13, fontWeight: "600", color: "#A0A0A0" },
+  tabText: { fontSize: 12, fontWeight: "600", color: "#A0A0A0" },
   tabTextActive: { color: "#FFFFFF" },
   suggestionsRow: { paddingHorizontal: 12, paddingBottom: 8, maxHeight: 48 },
   suggestion: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(3,67,168,0.15)", borderWidth: 1, borderColor: "rgba(3,67,168,0.4)", borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8 },
@@ -522,7 +941,93 @@ const styles = StyleSheet.create({
   emptyTickets: { alignItems: "center", paddingTop: 80, gap: 10, paddingHorizontal: 32 },
   emptyTicketsText: { fontSize: 16, fontWeight: "600", color: "#FFFFFF" },
   emptyTicketsSubtext: { fontSize: 13, color: "#A0A0A0", textAlign: "center", lineHeight: 20 },
+
+  // Actions tab
+  actionsList: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40 },
+  actionMessageBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 12,
+    marginBottom: 14,
+  },
+  actionMessageSuccess: { backgroundColor: "rgba(0,200,83,0.1)", borderColor: "rgba(0,200,83,0.3)" },
+  actionMessageError: { backgroundColor: "rgba(244,67,54,0.1)", borderColor: "rgba(244,67,54,0.3)" },
+  actionMessageText: { flex: 1, fontSize: 13, fontWeight: "600" },
+  actionCard: {
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    marginBottom: 12,
+    overflow: "hidden",
+  },
+  actionCardHeader: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
+  actionCardIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: "rgba(3,67,168,0.15)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  actionCardTitle: { fontSize: 14, fontWeight: "700", color: "#FFFFFF" },
+  actionCardSubtitle: { fontSize: 11, color: "#A0A0A0", marginTop: 2 },
+  actionCardBody: { paddingHorizontal: 14, paddingBottom: 16, paddingTop: 4 },
+  fieldLabel: { fontSize: 12, fontWeight: "600", color: "#A0A0A0", marginBottom: 6, marginTop: 10 },
+  fieldRow: { flexDirection: "row", gap: 10 },
+  fieldHalf: { flex: 1 },
+  fieldInput: {
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: "#FFFFFF",
+    fontSize: 14,
+  },
+  fieldInputMultiline: { minHeight: 80, textAlignVertical: "top" },
+  fieldDropdown: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.18)",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  dropdownValueText: { color: "#FFFFFF", fontSize: 14 },
+  dropdownPlaceholderText: { color: "rgba(255,255,255,0.35)", fontSize: 14 },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", padding: 32 },
+  dropdownModal: {
+    backgroundColor: "#13131a",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    paddingVertical: 6,
+  },
+  dropdownOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+  },
+  dropdownOptionText: { color: "#FFFFFF", fontSize: 15 },
+  primaryButton: {
+    backgroundColor: ACCENT,
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: "center",
+    marginTop: 16,
+  },
+  primaryButtonDisabled: { opacity: 0.6 },
+  primaryButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
 });
 
 export default HRAgentScreen;
-

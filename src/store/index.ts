@@ -1,4 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
+import notificationReducer from "./slices/notificationSlice";
 import profileReducer from "./slices/profileSlice";
 import authReducer from "./slices/authSlice";
 import employeeReducer from "./slices/employeeSlice";
@@ -14,7 +15,7 @@ export const store = configureStore({
   reducer: {
     auth: authReducer,
     employees: employeeReducer,
-    profile: profileReducer,  // ← ADD THIS LINE
+    profile: profileReducer,  // ? ADD THIS LINE
     attendance: attendanceReducer,
     leave: leaveReducer,
     timesheet: timesheetReducer,
@@ -22,7 +23,17 @@ export const store = configureStore({
     shift: shiftReducer,
     announcement: announcementReducer,
     holiday: holidayReducer,
+    notifications: notificationReducer,
   },
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware({
+      serializableCheck: {
+        warnAfter: 128,
+      },
+      immutableCheck: {
+        warnAfter: 128,
+      },
+    }),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

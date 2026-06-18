@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   ActivityIndicator, FlatList,
@@ -72,7 +72,7 @@ const HRShiftsScreen = () => {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
-          onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}
+          onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
           style={styles.menuBtn}
         >
           <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />

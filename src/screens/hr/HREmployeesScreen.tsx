@@ -548,7 +548,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   gradientBtn: {
-    flexDirection: "row",
+    flexDirection: "row", 
+
     alignItems: "center",
     justifyContent: "center",
     gap: 8,

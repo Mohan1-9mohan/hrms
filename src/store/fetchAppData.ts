@@ -1,4 +1,4 @@
-import { AppDispatch } from "./index";
+﻿import { AppDispatch } from "./index";
 import { fetchProfiles } from "./slices/profileSlice";
 import { fetchAttendance } from "./slices/attendanceSlice";
 import { fetchEmployees } from "./slices/employeeSlice";
@@ -8,6 +8,7 @@ import { fetchShifts } from "./slices/shiftSlice";
 import { fetchProjects } from "./slices/projectSlice";
 import { fetchAnnouncements } from "./slices/announcementSlice";
 import { fetchHolidays } from "./slices/holidaySlice";
+import { fetchNotifications } from "./slices/notificationSlice";
 
 export const fetchAppData = async (dispatch: AppDispatch, email: string) => {
   try {
@@ -20,6 +21,7 @@ export const fetchAppData = async (dispatch: AppDispatch, email: string) => {
     dispatch(fetchAnnouncements(email));
     dispatch(fetchHolidays(email));
     dispatch(fetchProfiles(email));
+    dispatch(fetchNotifications(email));
   } catch (error) {
     console.error("Error fetching app data:", error);
   }

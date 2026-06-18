@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from "react-native";
 import { DrawerActions, useNavigation } from "@react-navigation/native";
 import { useDispatch, useSelector, shallowEqual } from "react-redux";
@@ -49,7 +49,7 @@ const LeaveScreen = () => {
       <AnimatedOrb style={styles.orb2} />
 
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
+        <TouchableOpacity onPress={() => { let nav: any = navigation; while (nav) { if (nav.getState?.()?.type === "drawer") { nav.dispatch(DrawerActions.openDrawer()); return; } nav = nav.getParent?.(); } }}>
           <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.title}>Leave Requests</Text>
@@ -76,7 +76,7 @@ const LeaveScreen = () => {
           return (
             <View style={styles.card}>
               <Text style={styles.name}>{item.employeeName}</Text>
-              <Text style={styles.meta}>{item.role} â€¢ {item.leaveType}</Text>
+              <Text style={styles.meta}>{item.role} • {item.leaveType}</Text>
               <Text style={styles.dates}>{item.fromDate} to {item.toDate} ({item.days} days)</Text>
               <Text style={styles.reason}>{item.reason}</Text>
               <View style={[styles.badge, { backgroundColor: badge.bg, borderColor: badge.border }]}>

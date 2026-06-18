@@ -122,7 +122,7 @@ const CustomDrawer = (props: any) => {
         {/* Dashboard */}
         <TouchableOpacity
           style={[styles.drawerItem, activeRoute === "Dashboard" && styles.drawerItemActive]}
-          onPress={() => props.navigation.navigate("Dashboard")}
+          onPress={() => props.navigation.navigate("MainTabs")}
         >
           <MaterialCommunityIcons name="view-dashboard" size={20} color={activeRoute === "Dashboard" ? "#FFFFFF" : "#757575"} />
           <Text style={[styles.drawerItemText, activeRoute === "Dashboard" && styles.drawerItemTextActive]}>Dashboard</Text>

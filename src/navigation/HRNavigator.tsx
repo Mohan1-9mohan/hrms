@@ -1,4 +1,4 @@
-ï»¿import HRAgentScreen from "../screens/hr/HRAgentScreen";
+import HRAgentScreen from "../screens/hr/HRAgentScreen";
 import React from "react";
 import HRProfileScreen from "../screens/hr/HRProfileScreen";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
@@ -28,7 +28,7 @@ const ACCENT = "#0343a8";
 const Drawer = createDrawerNavigator();
 const Tab = createBottomTabNavigator();
 
-// Drawer links â€” Dashboard/Employees removed (they live inside HomeTabs now)
+// Drawer links — Dashboard/Employees removed (they live inside HomeTabs now)
 const MAIN_ITEMS = [
   { name: "HomeTabs", label: "Home", icon: "view-grid" },
 ];
@@ -47,6 +47,13 @@ const HR_TOOLS_ITEMS = [
   { name: "Projects", label: "Projects", icon: "briefcase-outline" },
 ];
 
+const NESTED_TAB_SCREENS: Record<string, string> = {
+  Dashboard: "Tab_Dashboard",
+  Employees: "Tab_Employees",
+  Attendance: "Tab_Attendance",
+  Leave: "Tab_Leave",
+  More: "Tab_More",
+};
 const CustomDrawerContent = (props: any) => {
   const dispatch = useDispatch<AppDispatch>();
   const { state, navigation } = props;
@@ -58,7 +65,7 @@ const CustomDrawerContent = (props: any) => {
       <TouchableOpacity
         key={item.name}
         style={[styles.navItem, isActive && styles.navItemActive]}
-        onPress={() => navigation.navigate(item.name)}
+        onPress={() => { const tabScreen = NESTED_TAB_SCREENS[item.name]; if (tabScreen) { navigation.navigate("HomeTabs", { screen: tabScreen }); } else { navigation.navigate(item.name); } } }
         activeOpacity={0.7}
       >
         <MaterialCommunityIcons
@@ -189,7 +196,7 @@ const HRNavigator = () => (
     <Drawer.Screen name="Learning" component={HRLearningScreen} />
     <Drawer.Screen name="HR Docs" component={HRDocsScreen} />
     <Drawer.Screen name="Holidays" component={HRHolidaysScreen} />
-    {/* REMOVED: Dashboard, Employees, Attendance, Leave â€” no longer duplicate drawer screens */}
+    {/* REMOVED: Dashboard, Employees, Attendance, Leave — no longer duplicate drawer screens */}
   </Drawer.Navigator>
 );
 

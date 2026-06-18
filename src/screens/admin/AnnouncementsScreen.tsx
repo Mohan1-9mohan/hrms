@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Platform } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import AnimatedOrb from "../../components/AnimatedOrb";
@@ -12,7 +12,7 @@ const ACCENT = "#910412";
 const AnnouncementsScreen = () => {
   const navigation = useNavigation<any>();
   const announcements = useSelector(
-    (state: RootState) => state.announcements?.list ?? [],
+    (state: RootState) => state.announcement?.list ?? [],
     shallowEqual
   );
 
@@ -27,7 +27,7 @@ const AnnouncementsScreen = () => {
       <AnimatedOrb style={styles.orb2} />
 
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
+        <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
           <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.title}>Announcements</Text>

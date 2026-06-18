@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from "react-native";
 import { DrawerActions, useNavigation } from "@react-navigation/native";
 import { useSelector, shallowEqual } from "react-redux";
@@ -9,7 +9,7 @@ import AnimatedOrb from "../../components/AnimatedOrb";
 
 const HolidaysScreen = () => {
   const navigation = useNavigation<any>();
-  const holidays = useSelector((state: RootState) => state.holidays?.list ?? [], shallowEqual);
+  const holidays = useSelector((state: RootState) => state.holiday?.list ?? [], shallowEqual);
 
   return (
     <View style={styles.container}>
@@ -21,7 +21,7 @@ const HolidaysScreen = () => {
       <AnimatedOrb style={styles.orb2} />
 
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.getParent()?.dispatch(DrawerActions.openDrawer())}>
+        <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
           <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
         </TouchableOpacity>
         <Text style={styles.title}>Holidays</Text>
@@ -34,7 +34,7 @@ const HolidaysScreen = () => {
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Text style={styles.name}>{item.name}</Text>
-            <Text style={styles.date}>{item.date} â€¢ {item.day}</Text>
+            <Text style={styles.date}>{item.date} • {item.day}</Text>
           </View>
         )}
       />
