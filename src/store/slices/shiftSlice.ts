@@ -18,16 +18,25 @@ const initialState: ShiftState = {
   usingFallback: true,
 };
 
+const inferShiftType = (startTime?: string): "Morning" | "Evening" | "Night" => {
+  if (!startTime) return "Morning";
+  const hour = parseInt(startTime.split(":")[0], 10);
+  if (isNaN(hour)) return "Morning";
+  if (hour < 12) return "Morning";
+  if (hour < 18) return "Evening";
+  return "Night";
+};
+
 const mapShift = (raw: ApiShift, index: number): ShiftAssignment => {
   const employeeName = raw.employee_name || raw.employee_email || "Unknown";
-  const shiftType = (raw.shift_type || "Morning") as "Morning" | "Evening" | "Night";
+  const shiftType = inferShiftType(raw.start_time);
   return {
     id: raw.id || `shift-${index}`,
     employeeName,
     shiftType,
     startTime: raw.start_time || "09:00",
     endTime: raw.end_time || "18:00",
-    date: raw.date || "",
+    date: raw.shift_date || "",
   };
 };
 
@@ -48,6 +57,37 @@ export const fetchShifts = createAsyncThunk(
   }
 );
 
+
+export const createShiftThunk = createAsyncThunk(
+  "shifts/createShift",
+  async (
+    {
+      email,
+      data,
+    }: {
+      email: string;
+      data: {
+        employee_email: string;
+        employee_name: string;
+        shift_name: string;
+        shift_date: string;
+        start_time: string;
+        end_time: string;
+        location: string;
+      };
+    },
+    { rejectWithValue, dispatch }
+  ) => {
+    try {
+      await api.createShift(email, data);
+      await dispatch(fetchShifts(email));
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to create shift";
+      return rejectWithValue(message);
+    }
+  }
+);
 const shiftSlice = createSlice({
   name: "shifts",
   initialState,

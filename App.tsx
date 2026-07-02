@@ -4,6 +4,7 @@ import { View, StyleSheet } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { NavigationContainer } from "@react-navigation/native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import * as NavigationBar from "expo-navigation-bar";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import { store, RootState, AppDispatch } from "./src/store";
 import { restoreSession } from "./src/store/slices/authSlice";
@@ -12,6 +13,7 @@ import { fetchNotifications } from "./src/store/slices/notificationSlice";
 import HRNavigator from "./src/navigation/HRNavigator";
 import AdminNavigator from "./src/navigation/AdminNavigator";
 import AuthNavigator from "./src/navigation/AuthNavigator";
+import { ThemeProvider, useTheme } from "./src/context/ThemeContext";
 
 const NOTIFICATION_POLL_MS = 20000;
 
@@ -21,6 +23,13 @@ const RootNavigatorWrapper = () => {
     (state: RootState) => state.auth
   );
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const { theme, setPortal } = useTheme();
+
+  useEffect(() => {
+    if (role === "admin" || role === "hr") {
+      setPortal(role);
+    }
+  }, [role]);
 
   useEffect(() => {
     dispatch(restoreSession());
@@ -29,12 +38,10 @@ const RootNavigatorWrapper = () => {
   useEffect(() => {
     if (isAuthenticated && user?.email) {
       fetchAppData(dispatch, user.email);
-
       pollRef.current = setInterval(() => {
         dispatch(fetchNotifications(user.email));
       }, NOTIFICATION_POLL_MS);
     }
-
     return () => {
       if (pollRef.current) {
         clearInterval(pollRef.current);
@@ -43,42 +50,49 @@ const RootNavigatorWrapper = () => {
     };
   }, [isAuthenticated, user?.email, dispatch]);
 
+  const statusBarStyle = theme.mode === "dark" ? "light" : "dark";
+
   if (restoring) {
     return (
       <>
-        <StatusBar style="light" backgroundColor="#0D0D0D" translucent={false} />
-        <View style={styles.loading} />
+        <StatusBar style={statusBarStyle} backgroundColor={theme.background} translucent={false} />
+        <View style={[styles.loading, { backgroundColor: theme.background }]} />
       </>
     );
   }
   if (!isAuthenticated) {
     return (
       <>
-        <StatusBar style="light" backgroundColor="#0D0D0D" translucent={false} />
+        <StatusBar style={statusBarStyle} backgroundColor={theme.background} translucent={false} />
         <AuthNavigator />
       </>
     );
   }
   return (
     <>
-      <StatusBar style="light" backgroundColor="#0D0D0D" translucent={false} />
+      <StatusBar style={statusBarStyle} backgroundColor={theme.background} translucent={false} />
       {role === "admin" ? <AdminNavigator /> : <HRNavigator />}
     </>
   );
 };
 
 export default function App() {
+  NavigationBar.setPositionAsync("absolute");
+  NavigationBar.setBackgroundColorAsync("#00000000");
+
   return (
     <Provider store={store}>
       <SafeAreaProvider>
-        <NavigationContainer>
-          <RootNavigatorWrapper />
-        </NavigationContainer>
+        <ThemeProvider initialPortal="hr">
+          <NavigationContainer>
+            <RootNavigatorWrapper />
+          </NavigationContainer>
+        </ThemeProvider>
       </SafeAreaProvider>
     </Provider>
   );
 }
 
 const styles = StyleSheet.create({
-  loading: { flex: 1, backgroundColor: "#0D0D0D" },
+  loading: { flex: 1 },
 });

@@ -9,11 +9,14 @@ import { useDispatch } from "react-redux";
 import { LinearGradient } from "expo-linear-gradient";
 import { logoutUser } from "../store/slices/authSlice";
 import { AppDispatch } from "../store";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import HRDashboardScreen from "../screens/hr/HRDashboardScreen";
 import HREmployeesScreen from "../screens/hr/HREmployeesScreen";
+import HRAssetsScreen from "../screens/hr/HRAssetsScreen";
 import HRAttendanceScreen from "../screens/hr/HRAttendanceScreen";
 import HRLeaveScreen from "../screens/hr/HRLeaveScreen";
+import HRPayrollScreen from "../screens/hr/HRPayrollScreen";
 import HRTimesheetsScreen from "../screens/hr/HRTimesheetsScreen";
 import HRShiftsScreen from "../screens/hr/HRShiftsScreen";
 import HRProjectsScreen from "../screens/hr/HRProjectsScreen";
@@ -23,12 +26,12 @@ import HRLearningScreen from "../screens/hr/HRLearningScreen";
 import HRDocsScreen from "../screens/hr/HRDocsScreen";
 import HRMoreScreen from "../screens/hr/HRMoreScreen";
 import HRHolidaysScreen from "../screens/hr/HRHolidaysScreen";
+import HRDeskScreen from "../screens/hr/HRDeskScreen";
 
 const ACCENT = "#0343a8";
 const Drawer = createDrawerNavigator();
 const Tab = createBottomTabNavigator();
 
-// Drawer links — Dashboard/Employees removed (they live inside HomeTabs now)
 const MAIN_ITEMS = [
   { name: "HomeTabs", label: "Home", icon: "view-grid" },
 ];
@@ -36,8 +39,10 @@ const MAIN_ITEMS = [
 const HR_TOOLS_ITEMS = [
   { name: "HRAgent", label: "HRAgent", icon: "robot-outline" },
   { name: "Attendance", label: "Attendance", icon: "calendar-check" },
+  { name: "Assets", label: "Assets", icon: "package-variant-closed" },
   { name: "Leave", label: "Leave", icon: "transfer" },
-    { name: "Timesheets", label: "Timesheets", icon: "clock-outline" },
+  { name: "Payroll", label: "Payroll", icon: "cash-multiple" },
+  { name: "Timesheets", label: "Timesheets", icon: "clock-outline" },
   { name: "Shifts", label: "Shifts", icon: "calendar-month" },
   { name: "Holidays", label: "Holidays", icon: "gift-outline" },
   { name: "Announcements", label: "Announcements", icon: "bullhorn-outline" },
@@ -45,6 +50,7 @@ const HR_TOOLS_ITEMS = [
   { name: "Learning", label: "Learning", icon: "school-outline" },
   { name: "HR Docs", label: "HR Docs", icon: "file-document-outline" },
   { name: "Projects", label: "Projects", icon: "briefcase-outline" },
+  { name: "HR Desk", label: "HR Desk", icon: "headset" },
 ];
 
 const NESTED_TAB_SCREENS: Record<string, string> = {
@@ -54,9 +60,11 @@ const NESTED_TAB_SCREENS: Record<string, string> = {
   Leave: "Tab_Leave",
   More: "Tab_More",
 };
+
 const CustomDrawerContent = (props: any) => {
   const dispatch = useDispatch<AppDispatch>();
   const { state, navigation } = props;
+  const insets = useSafeAreaInsets();
   const currentRoute = state.routes[state.index]?.name;
 
   const renderItem = (item: { name: string; label: string; icon: string; badge?: number }) => {
@@ -65,7 +73,14 @@ const CustomDrawerContent = (props: any) => {
       <TouchableOpacity
         key={item.name}
         style={[styles.navItem, isActive && styles.navItemActive]}
-        onPress={() => { const tabScreen = NESTED_TAB_SCREENS[item.name]; if (tabScreen) { navigation.navigate("HomeTabs", { screen: tabScreen }); } else { navigation.navigate(item.name); } } }
+        onPress={() => {
+          const tabScreen = NESTED_TAB_SCREENS[item.name];
+          if (tabScreen) {
+            navigation.navigate("HomeTabs", { screen: tabScreen });
+          } else {
+            navigation.navigate(item.name);
+          }
+        }}
         activeOpacity={0.7}
       >
         <MaterialCommunityIcons
@@ -97,7 +112,7 @@ const CustomDrawerContent = (props: any) => {
       <View style={styles.glassOverlay} />
       <View style={styles.topShine} />
 
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
         <View style={styles.avatarRing}>
           <Text style={styles.avatarText}>WZ</Text>
         </View>
@@ -184,10 +199,10 @@ const HRNavigator = () => (
       overlayColor: "rgba(0,0,0,0.5)",
     }}
   >
-    {/* HomeTabs is first = default screen (contains Dashboard/Employees/Attendance/Leave/More) */}
     <Drawer.Screen name="HomeTabs" component={HomeTabs} />
     <Drawer.Screen name="Profile" component={HRProfileScreen} />
     <Drawer.Screen name="HRAgent" component={HRAgentScreen} />
+    <Drawer.Screen name="Assets" component={HRAssetsScreen} />
     <Drawer.Screen name="Timesheets" component={HRTimesheetsScreen} />
     <Drawer.Screen name="Shifts" component={HRShiftsScreen} />
     <Drawer.Screen name="Projects" component={HRProjectsScreen} />
@@ -196,7 +211,8 @@ const HRNavigator = () => (
     <Drawer.Screen name="Learning" component={HRLearningScreen} />
     <Drawer.Screen name="HR Docs" component={HRDocsScreen} />
     <Drawer.Screen name="Holidays" component={HRHolidaysScreen} />
-    {/* REMOVED: Dashboard, Employees, Attendance, Leave — no longer duplicate drawer screens */}
+    <Drawer.Screen name="Payroll" component={HRPayrollScreen} />
+    <Drawer.Screen name="HR Desk" component={HRDeskScreen} />
   </Drawer.Navigator>
 );
 

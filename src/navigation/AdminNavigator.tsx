@@ -1,9 +1,10 @@
-﻿import React from "react";
+import React from "react";
 import { createDrawerNavigator } from "@react-navigation/drawer";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { useDispatch } from "react-redux";
 import { AppDispatch } from "../store";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { logoutUser } from "../store/slices/authSlice";
 import { ADMIN_THEME } from "../constants/adminTheme";
@@ -23,12 +24,15 @@ import PerformanceScreen from "../screens/admin/PerformanceScreen";
 import LearningScreen from "../screens/admin/LearningScreen";
 import HRDocsScreen from "../screens/admin/HRDocsScreen";
 import HolidaysScreen from "../screens/admin/HolidaysScreen";
+import PayrollScreen from "../screens/admin/PayrollScreen";
+import AssetsScreen from "../screens/admin/AssetsScreen";
+import AgentScreen from "../screens/admin/AgentScreen";
+import AdminHRDeskScreen from "../screens/admin/AdminHRDeskScreen";
 
 const ACCENT = "#910412";
 const Drawer = createDrawerNavigator();
 const Tab = createBottomTabNavigator();
 
-// Only drawer-only screens (not in tabs)
 const drawerScreens = [
   { name: "Timesheets", icon: "clock-outline", component: TimesheetsScreen },
   { name: "Shifts", icon: "calendar-clock", component: ShiftsScreen },
@@ -38,6 +42,10 @@ const drawerScreens = [
   { name: "Learning", icon: "school-outline", component: LearningScreen },
   { name: "HR Docs", icon: "file-document-outline", component: HRDocsScreen },
   { name: "Holidays", icon: "calendar-star", component: HolidaysScreen },
+  { name: "Payroll", icon: "cash-multiple", component: PayrollScreen },
+  { name: "Assets", icon: "package-variant-closed", component: AssetsScreen },
+  { name: "HR Agent", icon: "robot-outline", component: AgentScreen },
+  { name: "HR Desk", icon: "headset", component: AdminHRDeskScreen },
 ];
 
 const AdminTabs = () => (
@@ -81,6 +89,7 @@ const AdminTabs = () => (
 
 const CustomDrawer = (props: any) => {
   const dispatch = useDispatch<AppDispatch>();
+  const insets = useSafeAreaInsets();
   const activeRoute = props.state.routes[props.state.index]?.name;
 
   return (
@@ -91,7 +100,7 @@ const CustomDrawer = (props: any) => {
       />
       <AnimatedOrb style={styles.drawerOrb} />
 
-      <View style={styles.drawerHeader}>
+      <View style={[styles.drawerHeader, { paddingTop: insets.top + 24 }]}>
         <View style={[styles.logoCircle, { borderColor: ACCENT }]}>
           <Text style={styles.logoText}>WZ</Text>
         </View>
@@ -155,7 +164,7 @@ const CustomDrawer = (props: any) => {
           <Text style={[styles.drawerItemText, activeRoute === "Leave" && styles.drawerItemTextActive]}>Leave</Text>
         </TouchableOpacity>
 
-        {/* Rest of drawer screens */}
+        {/* Dynamic drawer screens (includes HR Desk) */}
         {drawerScreens.map((item) => {
           const isActive = activeRoute === item.name;
           return (
@@ -200,15 +209,12 @@ const AdminNavigator = () => (
     drawerContent={(props) => <CustomDrawer {...props} />}
     screenOptions={{ headerShown: false }}
   >
-    {/* MainTabs first = default screen */}
     <Drawer.Screen name="MainTabs" component={AdminTabs} options={{ title: "Home" }} />
     <Drawer.Screen name="Profile" component={AdminProfileScreen} />
-    {/* Standalone drawer screens for Dashboard/Employees/Attendance/Leave */}
     <Drawer.Screen name="Dashboard" component={AdminDashboardScreen} />
     <Drawer.Screen name="Employees" component={EmployeesScreen} />
     <Drawer.Screen name="Attendance" component={AttendanceScreen} />
     <Drawer.Screen name="Leave" component={LeaveScreen} />
-    {/* Other drawer-only screens */}
     {drawerScreens.map((item) => (
       <Drawer.Screen key={item.name} name={item.name} component={item.component} />
     ))}

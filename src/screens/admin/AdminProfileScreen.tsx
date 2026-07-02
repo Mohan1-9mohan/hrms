@@ -5,14 +5,26 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import AnimatedOrb from "../../components/AnimatedOrb";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { DrawerActions, useNavigation } from "@react-navigation/native";
 import { useDispatch } from "react-redux";
 import { AppDispatch } from "../../store";
 import { logoutUser } from "../../store/slices/authSlice";
+import { useTheme } from "../../context/ThemeContext";
+import { ThemeMode } from "../../constants/theme";
+import type { ComponentProps } from "react";
+
+type IoniconsName = ComponentProps<typeof Ionicons>["name"];
 
 const ACCENT = "#910412";
 const ACCENT_LIGHT = "rgba(145, 4, 18, 0.15)";
 const ACCENT_BORDER = "rgba(145, 4, 18, 0.4)";
+
+const THEME_OPTIONS: { key: ThemeMode; label: string; icon: IoniconsName }[] = [
+  { key: "light",  label: "Light",  icon: "sunny-outline" },
+  { key: "dark",   label: "Dark",   icon: "moon-outline" },
+  { key: "system", label: "System", icon: "phone-portrait-outline" },
+];
 
 const INFO_ROWS = [
   { icon: "account-outline", label: "Full Name", value: "Administrator" },
@@ -36,7 +48,7 @@ const AdminProfileScreen = () => {
   const navigation = useNavigation<any>();
   const dispatch = useDispatch<AppDispatch>();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [darkMode, setDarkMode] = useState(true);
+  const { mode, setMode } = useTheme();
 
   return (
     <View style={styles.container}>
@@ -71,12 +83,10 @@ const AdminProfileScreen = () => {
           </View>
           <Text style={styles.name}>Administrator</Text>
           <Text style={styles.role}>System Administrator</Text>
-          <View style={styles.statusBadge}>
+          <View style={styles.onlineBadge}>
             <View style={styles.onlineDot} />
             <Text style={styles.statusText}>Active</Text>
           </View>
-
-          {/* Quick Stats */}
           <View style={styles.statsRow}>
             {QUICK_STATS.map((s) => (
               <View key={s.label} style={styles.statItem}>
@@ -104,10 +114,42 @@ const AdminProfileScreen = () => {
           ))}
         </View>
 
-        {/* Settings Section */}
+        {/* Preferences — Theme + Notifications */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>PREFERENCES</Text>
 
+          {/* Theme selector */}
+          <Text style={styles.prefLabel}>Appearance</Text>
+          <View style={styles.themeRow}>
+            {THEME_OPTIONS.map((opt) => {
+              const active = mode === opt.key;
+              return (
+                <TouchableOpacity
+                  key={opt.key}
+                  onPress={() => setMode(opt.key)}
+                  style={[
+                    styles.themeOption,
+                    {
+                      backgroundColor: active ? ACCENT_LIGHT : "rgba(255,255,255,0.04)",
+                      borderColor: active ? ACCENT : "rgba(255,255,255,0.1)",
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={opt.icon}
+                    size={20}
+                    color={active ? ACCENT : "#9E9E9E"}
+                  />
+                  <Text style={[styles.themeLabel, { color: active ? "#FFFFFF" : "#9E9E9E" }]}>
+                    {opt.label}
+                  </Text>
+                  {active && <View style={styles.activeIndicator} />}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Notifications toggle */}
           <View style={styles.settingRow}>
             <View style={styles.settingLeft}>
               <View style={styles.infoIconBox}>
@@ -122,56 +164,26 @@ const AdminProfileScreen = () => {
               thumbColor={notificationsEnabled ? ACCENT : "#555"}
             />
           </View>
-
-          <View style={styles.settingRow}>
-            <View style={styles.settingLeft}>
-              <View style={styles.infoIconBox}>
-                <MaterialCommunityIcons name="weather-night" size={16} color={ACCENT} />
-              </View>
-              <Text style={styles.settingLabel}>Dark Mode</Text>
-            </View>
-            <Switch
-              value={darkMode}
-              onValueChange={setDarkMode}
-              trackColor={{ false: "rgba(255,255,255,0.1)", true: ACCENT_BORDER }}
-              thumbColor={darkMode ? ACCENT : "#555"}
-            />
-          </View>
         </View>
 
-        {/* Action Buttons */}
+        {/* Account Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>ACCOUNT</Text>
-
-          <TouchableOpacity style={styles.actionRow} onPress={() => {}}>
-            <View style={styles.settingLeft}>
-              <View style={styles.infoIconBox}>
-                <MaterialCommunityIcons name="lock-outline" size={16} color={ACCENT} />
+          {[
+            { icon: "lock-outline", label: "Change Password" },
+            { icon: "shield-outline", label: "Privacy & Security" },
+            { icon: "help-circle-outline", label: "Help & Support" },
+          ].map((item) => (
+            <TouchableOpacity key={item.label} style={styles.actionRow} onPress={() => {}}>
+              <View style={styles.settingLeft}>
+                <View style={styles.infoIconBox}>
+                  <MaterialCommunityIcons name={item.icon as any} size={16} color={ACCENT} />
+                </View>
+                <Text style={styles.settingLabel}>{item.label}</Text>
               </View>
-              <Text style={styles.settingLabel}>Change Password</Text>
-            </View>
-            <MaterialCommunityIcons name="chevron-right" size={20} color="#555" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionRow} onPress={() => {}}>
-            <View style={styles.settingLeft}>
-              <View style={styles.infoIconBox}>
-                <MaterialCommunityIcons name="shield-outline" size={16} color={ACCENT} />
-              </View>
-              <Text style={styles.settingLabel}>Privacy & Security</Text>
-            </View>
-            <MaterialCommunityIcons name="chevron-right" size={20} color="#555" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.actionRow} onPress={() => {}}>
-            <View style={styles.settingLeft}>
-              <View style={styles.infoIconBox}>
-                <MaterialCommunityIcons name="help-circle-outline" size={16} color={ACCENT} />
-              </View>
-              <Text style={styles.settingLabel}>Help & Support</Text>
-            </View>
-            <MaterialCommunityIcons name="chevron-right" size={20} color="#555" />
-          </TouchableOpacity>
+              <MaterialCommunityIcons name="chevron-right" size={20} color="#555" />
+            </TouchableOpacity>
+          ))}
         </View>
 
         {/* Logout */}
@@ -204,22 +216,19 @@ const styles = StyleSheet.create({
   },
   topTitle: { fontSize: 18, fontWeight: "700", color: "#FFFFFF" },
   scroll: { paddingHorizontal: 16, paddingTop: 8 },
-
   avatarCard: {
     alignItems: "center", borderRadius: 24, borderWidth: 1,
-    borderColor: ACCENT_BORDER, padding: 24, marginBottom: 16,
-    overflow: "hidden",
+    borderColor: ACCENT_BORDER, padding: 24, marginBottom: 16, overflow: "hidden",
   },
   avatarRing: {
     width: 80, height: 80, borderRadius: 40,
     backgroundColor: ACCENT_LIGHT, borderWidth: 2.5,
-    borderColor: ACCENT, alignItems: "center", justifyContent: "center",
-    marginBottom: 12,
+    borderColor: ACCENT, alignItems: "center", justifyContent: "center", marginBottom: 12,
   },
   avatarText: { fontSize: 28, fontWeight: "800", color: "#FFFFFF" },
   name: { fontSize: 22, fontWeight: "800", color: "#FFFFFF", marginBottom: 4 },
   role: { fontSize: 13, color: "rgba(255,255,255,0.5)", marginBottom: 10 },
-  statusBadge: {
+  onlineBadge: {
     flexDirection: "row", alignItems: "center",
     backgroundColor: "rgba(0,200,83,0.1)", borderWidth: 1,
     borderColor: "rgba(0,200,83,0.3)", paddingHorizontal: 12,
@@ -227,12 +236,10 @@ const styles = StyleSheet.create({
   },
   onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#00C853", marginRight: 6 },
   statusText: { color: "#00C853", fontSize: 12, fontWeight: "700" },
-
   statsRow: { flexDirection: "row", width: "100%", justifyContent: "space-around" },
   statItem: { alignItems: "center", gap: 4 },
   statValue: { fontSize: 18, fontWeight: "800", color: "#FFFFFF" },
   statLabel: { fontSize: 10, color: "rgba(255,255,255,0.45)", fontWeight: "600", textTransform: "uppercase" },
-
   section: {
     backgroundColor: "rgba(255,255,255,0.04)", borderRadius: 18,
     borderWidth: 1, borderColor: "rgba(255,255,255,0.08)",
@@ -242,10 +249,23 @@ const styles = StyleSheet.create({
     fontSize: 10, fontWeight: "700", color: "rgba(255,255,255,0.35)",
     letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 14,
   },
+  prefLabel: {
+    fontSize: 13, color: "rgba(255,255,255,0.6)", fontWeight: "600", marginBottom: 10,
+  },
+  // Theme selector
+  themeRow: { flexDirection: "row", gap: 8, marginBottom: 16 },
+  themeOption: {
+    flex: 1, alignItems: "center", paddingVertical: 12,
+    borderRadius: 12, borderWidth: 1.5, gap: 5, position: "relative",
+  },
+  themeLabel: { fontSize: 11, fontWeight: "700" },
+  activeIndicator: {
+    position: "absolute", bottom: 5, width: 18, height: 3,
+    borderRadius: 2, backgroundColor: ACCENT,
+  },
   infoRow: {
-    flexDirection: "row", alignItems: "center",
-    paddingVertical: 10, borderBottomWidth: 1,
-    borderBottomColor: "rgba(255,255,255,0.05)",
+    flexDirection: "row", alignItems: "center", paddingVertical: 10,
+    borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.05)",
   },
   infoIconBox: {
     width: 32, height: 32, borderRadius: 10,
@@ -255,7 +275,6 @@ const styles = StyleSheet.create({
   infoContent: { flex: 1 },
   infoLabel: { fontSize: 10, color: "rgba(255,255,255,0.4)", fontWeight: "600", letterSpacing: 0.8 },
   infoValue: { fontSize: 14, color: "#FFFFFF", fontWeight: "500", marginTop: 2 },
-
   settingRow: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingVertical: 10, borderBottomWidth: 1,
@@ -263,13 +282,11 @@ const styles = StyleSheet.create({
   },
   settingLeft: { flexDirection: "row", alignItems: "center" },
   settingLabel: { fontSize: 14, color: "#FFFFFF", fontWeight: "500", marginLeft: 12 },
-
   actionRow: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingVertical: 12, borderBottomWidth: 1,
     borderBottomColor: "rgba(255,255,255,0.05)",
   },
-
   logoutBtn: {
     borderRadius: 16, overflow: "hidden", marginTop: 8,
     borderWidth: 1, borderColor: ACCENT_BORDER,
@@ -282,4 +299,3 @@ const styles = StyleSheet.create({
 });
 
 export default AdminProfileScreen;
-

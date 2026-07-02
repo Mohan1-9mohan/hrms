@@ -9,6 +9,7 @@ interface AttendanceState {
   loading: boolean;
   error: string | null;
   usingFallback: boolean;
+  adjustments: unknown[];
 }
 
 const initialState: AttendanceState = {
@@ -17,6 +18,7 @@ const initialState: AttendanceState = {
   loading: false,
   error: null,
   usingFallback: true,
+  adjustments: [],
 };
 
 export const fetchAttendance = createAsyncThunk(
@@ -74,6 +76,18 @@ export const punchOutAttendance = createAsyncThunk(
   }
 );
 
+export const fetchAttendanceAdjustments = createAsyncThunk(
+  "attendance/fetchAttendanceAdjustments",
+  async (email: string, { rejectWithValue }) => {
+    try {
+      const adjustments = await api.getAttendanceAdjustments(email);
+      return adjustments;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to load attendance adjustments";
+      return rejectWithValue(message);
+    }
+  }
+);
 const attendanceSlice = createSlice({
   name: "attendance",
   initialState,
@@ -117,6 +131,12 @@ const attendanceSlice = createSlice({
         state.error = (action.payload as string) || "Failed to load attendance";
         state.records = mockAttendanceRecords;
         state.usingFallback = true;
+      })
+      .addCase(fetchAttendanceAdjustments.fulfilled, (state, action) => {
+        state.adjustments = action.payload;
+      })
+      .addCase(fetchAttendanceAdjustments.rejected, (state, action) => {
+        console.warn("Attendance adjustments fetch failed:", action.payload);
       });
   },
 });

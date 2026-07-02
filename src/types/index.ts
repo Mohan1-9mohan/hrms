@@ -17,6 +17,21 @@ export interface Employee {
   joinDate: string;
 }
 
+export interface Payslip {
+  id: string;
+  employeeEmail: string;
+  employeeName: string;
+  employeeId: string;
+  month: string;
+  year: number;
+  designation: string;
+  department: string;
+  grossSalary: number;
+  netSalary: number;
+  taxAndPf: number;
+  status: string;
+}
+
 export interface LeaveRequest {
   id: string;
   employeeId: string;
@@ -130,3 +145,36 @@ export interface ThemeColors {
   danger: string;
   portalLabel: string;
 }
+
+export interface Asset {
+  id: string;
+  name?: string;
+  asset_tag?: string;
+  category?: string;
+  status?: string;
+  assigned_to?: string;
+  assigned_email?: string;
+  department?: string;
+  location?: string;
+  purchase_date?: string;
+  created_date?: string;
+}
+
+export interface WarehouseItem {
+  id: string;
+  name?: string;
+  category?: string;
+  quantity?: number;
+  available?: number;
+  location?: string;
+}
+
+export interface DepartmentAssessment {
+  id: string;
+  department?: string;
+  asset_id?: string;
+  asset_name?: string;
+  assigned_to?: string;
+  status?: string;
+}
+

@@ -20,7 +20,7 @@ const HRTimesheetsScreen = () => {
 
   const weeks = ["Week 21", "Week 20", "Week 19"];
 
-  const timesheetData = timesheets.slice(0, 5).map((ts: any) => ({
+  const timesheetData = timesheets.filter((ts: any) => (ts.week || "Week 21") === selectedWeek).map((ts: any) => ({
     id: ts.id,
     project: ts.project || "Project Name",
     hours: ts.hours || "8h",
@@ -151,9 +151,9 @@ const HRTimesheetsScreen = () => {
           </View>
 
           {/* Submit Button */}
-          <TouchableOpacity style={styles.submitBtn}>
+          <TouchableOpacity style={[styles.submitBtn, { opacity: 0.5 }]} disabled onPress={() => {}}>
             <MaterialCommunityIcons name="check-circle" size={20} color="#FFFFFF" />
-            <Text style={styles.submitBtnText}>Submit Timesheet</Text>
+            <Text style={styles.submitBtnText}>Submit Timesheet (Coming Soon)</Text>
           </TouchableOpacity>
         </ScrollView>
       )}

@@ -50,6 +50,34 @@ export const fetchEmployees = createAsyncThunk(
   }
 );
 
+
+export const createEmployeeThunk = createAsyncThunk(
+  "employees/createEmployee",
+  async (
+    { email, data }: { email: string; data: api.CreateEmployeePayload },
+    { rejectWithValue, dispatch }
+  ) => {
+    try {
+      const result = await api.createEmployee(email, data);
+      const newEmployee: Employee = {
+        id: data.email,
+        name: data.full_name,
+        role: data.designation || data.role,
+        department: data.department,
+        status: "active",
+        avatar: "",
+        email: data.email,
+        phone: data.phone,
+        joinDate: new Date().toISOString().split("T")[0],
+      };
+      dispatch(addEmployee(newEmployee));
+      return result;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to create employee";
+      return rejectWithValue(message);
+    }
+  }
+);
 const employeeSlice = createSlice({
   name: "employees",
   initialState,

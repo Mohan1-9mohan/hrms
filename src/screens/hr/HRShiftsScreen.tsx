@@ -1,13 +1,14 @@
 import React, { useState } from "react";
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, FlatList,
+  ActivityIndicator, FlatList, Modal, TextInput,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, DrawerActions } from "@react-navigation/native";
-import { useSelector } from "react-redux";
-import { RootState } from "../../store";
+import { useSelector, useDispatch } from "react-redux";
+import { RootState, AppDispatch } from "../../store";
+import { createShiftThunk } from "../../store/slices/shiftSlice";
 import AnimatedOrbs from "../../components/AnimatedOrbs";
 
 const ACCENT = "#0343a8";
@@ -17,6 +18,49 @@ const HRShiftsScreen = () => {
   const shifts = useSelector((state: RootState) => state.shift?.list ?? []);
   const loading = useSelector((state: RootState) => state.shift?.loading ?? false);
   const [selectedFilter, setSelectedFilter] = useState("all");
+  const dispatch = useDispatch<AppDispatch>();
+  const [addShiftVisible, setAddShiftVisible] = useState(false);
+  const [newEmployeeEmail, setNewEmployeeEmail] = useState("");
+  const [newEmployeeName, setNewEmployeeName] = useState("");
+  const [newShiftName, setNewShiftName] = useState("General");
+  const [newShiftDate, setNewShiftDate] = useState("");
+  const [newStartTime, setNewStartTime] = useState("09:00");
+  const [newEndTime, setNewEndTime] = useState("18:00");
+  const [newLocation, setNewLocation] = useState("");
+  const [shiftSubmitting, setShiftSubmitting] = useState(false);
+  const [shiftError, setShiftError] = useState<string | null>(null);
+
+  const handleCreateShift = async () => {
+    if (!newEmployeeEmail || !newEmployeeName || !newShiftDate || !newStartTime || !newEndTime) {
+      setShiftError("Please fill in all required fields");
+      return;
+    }
+    setShiftSubmitting(true);
+    setShiftError(null);
+    try {
+      await dispatch(
+        createShiftThunk({
+          email: newEmployeeEmail,
+          data: {
+            employee_email: newEmployeeEmail,
+            employee_name: newEmployeeName,
+            shift_name: newShiftName,
+            shift_date: newShiftDate,
+            start_time: newStartTime,
+            end_time: newEndTime,
+            location: newLocation,
+          },
+        })
+      ).unwrap();
+      setAddShiftVisible(false);
+      setNewEmployeeEmail(""); setNewEmployeeName(""); setNewShiftName("General");
+      setNewShiftDate(""); setNewStartTime("09:00"); setNewEndTime("18:00"); setNewLocation("");
+    } catch (err) {
+      setShiftError(err instanceof Error ? err.message : "Failed to create shift");
+    } finally {
+      setShiftSubmitting(false);
+    }
+  };
 
   const filters = [
     { id: "all", label: "All Shifts", icon: "calendar-month" },
@@ -167,10 +211,33 @@ const HRShiftsScreen = () => {
           </View>
 
           {/* Add Shift Button */}
-          <TouchableOpacity style={styles.addBtn}>
+          <TouchableOpacity style={styles.addBtn} onPress={() => setAddShiftVisible(true)}>
             <MaterialCommunityIcons name="plus-circle" size={20} color="#FFFFFF" />
             <Text style={styles.addBtnText}>Create New Shift</Text>
           </TouchableOpacity>
+        <Modal visible={addShiftVisible} transparent animationType="fade" onRequestClose={() => setAddShiftVisible(false)}>
+          <View style={styles.modalOverlay}>
+            <View style={styles.addModalCard}>
+              <Text style={styles.addModalTitle}>Create Shift</Text>
+              {shiftError && <Text style={styles.addModalError}>{shiftError}</Text>}
+              <TextInput style={styles.addModalInput} placeholder="Employee Email" placeholderTextColor="#888" value={newEmployeeEmail} onChangeText={setNewEmployeeEmail} autoCapitalize="none" keyboardType="email-address" />
+              <TextInput style={styles.addModalInput} placeholder="Employee Name" placeholderTextColor="#888" value={newEmployeeName} onChangeText={setNewEmployeeName} />
+              <TextInput style={styles.addModalInput} placeholder="Shift Name" placeholderTextColor="#888" value={newShiftName} onChangeText={setNewShiftName} />
+              <TextInput style={styles.addModalInput} placeholder="Date (YYYY-MM-DD)" placeholderTextColor="#888" value={newShiftDate} onChangeText={setNewShiftDate} />
+              <TextInput style={styles.addModalInput} placeholder="Start Time (HH:MM)" placeholderTextColor="#888" value={newStartTime} onChangeText={setNewStartTime} />
+              <TextInput style={styles.addModalInput} placeholder="End Time (HH:MM)" placeholderTextColor="#888" value={newEndTime} onChangeText={setNewEndTime} />
+              <TextInput style={styles.addModalInput} placeholder="Location" placeholderTextColor="#888" value={newLocation} onChangeText={setNewLocation} />
+              <View style={styles.addModalBtnRow}>
+                <TouchableOpacity style={styles.addModalCancelBtn} onPress={() => setAddShiftVisible(false)} disabled={shiftSubmitting}>
+                  <Text style={styles.addModalCancelText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.addModalSubmitBtn} onPress={handleCreateShift} disabled={shiftSubmitting}>
+                  {shiftSubmitting ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.addModalSubmitText}>Create</Text>}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
         </ScrollView>
       )}
     </View>
@@ -314,6 +381,16 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   addBtnText: { fontSize: 16, fontWeight: "700", color: "#FFFFFF" },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: 20 },
+  addModalCard: { width: "100%", maxWidth: 400, backgroundColor: "#1A1A1A", borderRadius: 16, padding: 20 },
+  addModalTitle: { fontSize: 18, fontWeight: "700", color: "#FFFFFF", marginBottom: 14 },
+  addModalError: { color: "#F44336", fontSize: 13, marginBottom: 10 },
+  addModalInput: { backgroundColor: "#2A2A2A", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: "#FFFFFF", fontSize: 14, marginBottom: 10 },
+  addModalBtnRow: { flexDirection: "row", justifyContent: "flex-end", marginTop: 8, gap: 10 },
+  addModalCancelBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
+  addModalCancelText: { color: "#A0A0A0", fontSize: 14, fontWeight: "600" },
+  addModalSubmitBtn: { backgroundColor: ACCENT, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10, minWidth: 70, alignItems: "center" },
+  addModalSubmitText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
 });
 
 export default HRShiftsScreen;

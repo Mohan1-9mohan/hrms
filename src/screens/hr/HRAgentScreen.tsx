@@ -12,8 +12,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RootState } from "../../store";
 import AnimatedOrb from "../../components/AnimatedOrb";
 import api from "../../services/api";
+import { useTheme } from "../../context/ThemeContext";
 
-const ACCENT = "#0343a8";
+const HR_ACCENT = "#0343a8";
 const BASE_URL = "https://hrms-backend-biit.onrender.com";
 
 const TOPIC_COLORS: Record<string, string> = {
@@ -102,25 +103,30 @@ const Dropdown = ({
   options,
   placeholder,
   onSelect,
+  C,
 }: {
   value: string;
   options: DropdownOption[];
   placeholder: string;
   onSelect: (v: string) => void;
+  C: any;
 }) => {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
   return (
     <>
-      <TouchableOpacity style={styles.fieldDropdown} onPress={() => setOpen(true)}>
-        <Text style={selected ? styles.dropdownValueText : styles.dropdownPlaceholderText}>
+      <TouchableOpacity
+        style={[styles.fieldDropdown, { backgroundColor: C.fieldInputBg, borderColor: C.fieldInputBorder }]}
+        onPress={() => setOpen(true)}
+      >
+        <Text style={selected ? [styles.dropdownValueText, { color: C.textPrimary }] : [styles.dropdownPlaceholderText, { color: C.placeholder }]}>
           {selected ? selected.label : placeholder}
         </Text>
-        <MaterialCommunityIcons name="chevron-down" size={18} color="#A0A0A0" />
+        <MaterialCommunityIcons name="chevron-down" size={18} color={C.textSecondary} />
       </TouchableOpacity>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setOpen(false)}>
-          <View style={styles.dropdownModal}>
+        <TouchableOpacity style={[styles.modalOverlay, { backgroundColor: C.modalOverlayBg }]} activeOpacity={1} onPress={() => setOpen(false)}>
+          <View style={[styles.dropdownModal, { backgroundColor: C.dropdownModalBg, borderColor: C.cardBorder }]}>
             {options.map((opt) => (
               <TouchableOpacity
                 key={opt.value}
@@ -130,8 +136,8 @@ const Dropdown = ({
                   setOpen(false);
                 }}
               >
-                <Text style={styles.dropdownOptionText}>{opt.label}</Text>
-                {opt.value === value && <MaterialCommunityIcons name="check" size={16} color={ACCENT} />}
+                <Text style={[styles.dropdownOptionText, { color: C.textPrimary }]}>{opt.label}</Text>
+                {opt.value === value && <MaterialCommunityIcons name="check" size={16} color={HR_ACCENT} />}
               </TouchableOpacity>
             ))}
           </View>
@@ -148,6 +154,7 @@ const ActionCard = ({
   expanded,
   onToggle,
   children,
+  C,
 }: {
   icon: string;
   title: string;
@@ -155,17 +162,18 @@ const ActionCard = ({
   expanded: boolean;
   onToggle: () => void;
   children: React.ReactNode;
+  C: any;
 }) => (
-  <View style={styles.actionCard}>
+  <View style={[styles.actionCard, { backgroundColor: C.cardBg, borderColor: C.cardBorder }]}>
     <TouchableOpacity style={styles.actionCardHeader} onPress={onToggle}>
-      <View style={styles.actionCardIconWrap}>
-        <MaterialCommunityIcons name={icon as any} size={20} color={ACCENT} />
+      <View style={[styles.actionCardIconWrap, { backgroundColor: C.iconWrapBg }]}>
+        <MaterialCommunityIcons name={icon as any} size={20} color={HR_ACCENT} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={styles.actionCardTitle}>{title}</Text>
-        <Text style={styles.actionCardSubtitle}>{subtitle}</Text>
+        <Text style={[styles.actionCardTitle, { color: C.textPrimary }]}>{title}</Text>
+        <Text style={[styles.actionCardSubtitle, { color: C.textSecondary }]}>{subtitle}</Text>
       </View>
-      <MaterialCommunityIcons name={expanded ? "chevron-up" : "chevron-down"} size={22} color="#A0A0A0" />
+      <MaterialCommunityIcons name={expanded ? "chevron-up" : "chevron-down"} size={22} color={C.textSecondary} />
     </TouchableOpacity>
     {expanded && <View style={styles.actionCardBody}>{children}</View>}
   </View>
@@ -174,6 +182,58 @@ const ActionCard = ({
 const HRAgentScreen = () => {
   const navigation = useNavigation<any>();
   const user = useSelector((state: RootState) => state.auth.user);
+  const { resolvedMode } = useTheme();
+  const isLight = resolvedMode === "light";
+
+  const C = {
+    bg: isLight ? "#F5F5F7" : "#0D0D0D",
+    gradient: isLight
+      ? (["#EAF1FB", "#F0F4FF", "#F5F5F7"] as const)
+      : (["#000a1a", "#080f20", "#0D0D0D"] as const),
+    orb1: isLight ? "rgba(3, 67, 168, 0.12)" : "rgba(3, 67, 168, 0.2)",
+    orb2: isLight ? "rgba(3, 67, 168, 0.08)" : "rgba(3, 67, 168, 0.12)",
+    menuIconColor: isLight ? "#1A1A1A" : "#FFFFFF",
+    textPrimary: isLight ? "#1A1A1A" : "#FFFFFF",
+    textSecondary: isLight ? "#5A5A5A" : "#A0A0A0",
+    tabRowBg: isLight ? "#FFFFFF" : "rgba(255,255,255,0.05)",
+    tabRowBorder: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.08)",
+    suggestionBg: isLight ? "rgba(3,67,168,0.08)" : "rgba(3,67,168,0.15)",
+    suggestionBorder: isLight ? "rgba(3,67,168,0.25)" : "rgba(3,67,168,0.4)",
+    suggestionText: isLight ? "#0343a8" : "#6ba3ff",
+    bubbleAgentBg: isLight ? "#FFFFFF" : "rgba(255,255,255,0.06)",
+    bubbleAgentBorder: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.1)",
+    bubbleTimeAgent: isLight ? "#8A8A8A" : "#555",
+    confidenceBarBg: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.1)",
+    userAvatarBg: isLight ? "rgba(3,67,168,0.1)" : "rgba(255,255,255,0.1)",
+    userAvatarBorder: isLight ? "rgba(3,67,168,0.25)" : "rgba(255,255,255,0.2)",
+    userAvatarText: isLight ? "#0343a8" : "#FFFFFF",
+    escalateBg: isLight ? "rgba(0,0,0,0.04)" : "rgba(255,255,255,0.04)",
+    escalateBorder: isLight ? "rgba(0,0,0,0.10)" : "rgba(255,255,255,0.1)",
+    inputBarBg: isLight ? "#FFFFFF" : "rgba(255,255,255,0.03)",
+    inputBarBorder: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.08)",
+    inputPillBg: isLight ? "rgba(3,67,168,0.05)" : "rgba(255,255,255,0.08)",
+    inputPillBorder: isLight ? "rgba(3,67,168,0.2)" : "rgba(255,255,255,0.18)",
+    placeholder: isLight ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.35)",
+    placeholderStrong: isLight ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.45)",
+    cardBg: isLight ? "rgb(170, 200, 243)" : "rgba(255,255,255,0.05)",
+    cardBorder: isLight ? "rgba(3,67,168,0.18)" : "rgba(255,255,255,0.1)",
+    iconWrapBg: isLight ? "rgba(3,67,168,0.12)" : "rgba(3,67,168,0.15)",
+    fieldInputBg: isLight ? "#FFFFFF" : "rgba(255,255,255,0.08)",
+    fieldInputBorder: isLight ? "rgba(3,67,168,0.2)" : "rgba(255,255,255,0.18)",
+    dropdownModalBg: isLight ? "#FFFFFF" : "#13131a",
+    modalOverlayBg: "rgba(0,0,0,0.55)",
+    agentIconBorder: isLight ? "rgba(0,0,0,0.15)" : "rgba(255,255,255,0.3)",
+    agentAvatarBorder: isLight ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.2)",
+    primaryButtonText: "#FFFFFF",
+    escalatedBadgeBg: "rgba(255,111,0,0.1)",
+    escalatedBadgeBorder: "rgba(255,111,0,0.3)",
+    escalateToggleActiveBg: "rgba(255,111,0,0.15)",
+    escalateToggleActiveBorder: "rgba(255,111,0,0.4)",
+    actionMessageSuccessBg: "rgba(0,200,83,0.1)",
+    actionMessageSuccessBorder: "rgba(0,200,83,0.3)",
+    actionMessageErrorBg: "rgba(244,67,54,0.1)",
+    actionMessageErrorBorder: "rgba(244,67,54,0.3)",
+  };
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [tickets, setTickets] = useState<TicketItem[]>([]);
@@ -184,7 +244,6 @@ const HRAgentScreen = () => {
   const [escalateNext, setEscalateNext] = useState(false);
   const flatListRef = useRef<FlatList>(null);
 
-  // Actions tab state
   const [expandedSection, setExpandedSection] = useState<"leave" | "profile" | "benefits" | null>("leave");
   const [actionMessage, setActionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -207,6 +266,17 @@ const HRAgentScreen = () => {
   useEffect(() => {
     loadHistory();
     loadTickets();
+  }, []);
+  useEffect(() => {
+    (async () => {
+      const email = await getEmail();
+      if (!email) return;
+      try {
+        await api.getAgentMessages(email);
+      } catch (err) {
+        console.warn("getAgentMessages call failed:", err);
+      }
+    })();
   }, []);
 
   const getEmail = async (): Promise<string | null> => {
@@ -316,8 +386,6 @@ const HRAgentScreen = () => {
     catch { return ""; }
   };
 
-  // ---- Actions tab handlers ----
-
   const handleRaiseLeave = async () => {
     const email = await getEmail();
     if (!email) return;
@@ -409,25 +477,23 @@ const HRAgentScreen = () => {
     setExpandedSection((prev) => (prev === section ? null : section));
   };
 
-  // ---- Renderers ----
-
   const renderMessage = ({ item }: { item: ChatMessage }) => {
     const isUser = item.type === "user";
-    const topicColor = item.topic ? (TOPIC_COLORS[item.topic] || ACCENT) : ACCENT;
+    const topicColor = item.topic ? (TOPIC_COLORS[item.topic] || HR_ACCENT) : HR_ACCENT;
     const topicIcon = item.topic ? (TOPIC_ICONS[item.topic] || "robot") : "robot";
 
     return (
       <View style={[styles.msgRow, isUser ? styles.msgRowUser : styles.msgRowAgent]}>
         {!isUser && (
-          <View style={styles.agentAvatar}>
+          <View style={[styles.agentAvatar, { backgroundColor: HR_ACCENT, borderColor: C.agentAvatarBorder }]}>
             <MaterialCommunityIcons name="robot" size={18} color="#FFFFFF" />
           </View>
         )}
-        <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAgent]}>
+        <View style={[styles.bubble, isUser ? styles.bubbleUser : [styles.bubbleAgent, { backgroundColor: C.bubbleAgentBg, borderColor: C.bubbleAgentBorder }]]}>
           {isUser ? (
             <LinearGradient colors={["#0343a8", "#012052"]} style={styles.bubbleGradient}>
-              <Text style={styles.bubbleTextUser}>{item.text}</Text>
-              <Text style={styles.bubbleTime}>{formatTime(item.timestamp)}</Text>
+              <Text style={[styles.bubbleTextUser, { color: "#FFFFFF" }]}>{item.text}</Text>
+              <Text style={[styles.bubbleTime, { color: "rgba(255,255,255,0.4)" }]}>{formatTime(item.timestamp)}</Text>
             </LinearGradient>
           ) : (
             <View style={styles.bubbleAgentInner}>
@@ -437,34 +503,34 @@ const HRAgentScreen = () => {
                   <Text style={[styles.topicText, { color: topicColor }]}>{item.topic.toUpperCase()}</Text>
                 </View>
               )}
-              <Text style={styles.bubbleTextAgent}>{item.text}</Text>
+              <Text style={[styles.bubbleTextAgent, { color: C.textPrimary }]}>{item.text}</Text>
               {item.sources && item.sources.length > 0 && (
                 <View style={styles.sourcesRow}>
-                  <MaterialCommunityIcons name="database-outline" size={11} color="#A0A0A0" />
-                  <Text style={styles.sourcesText}>{item.sources.join(", ")}</Text>
+                  <MaterialCommunityIcons name="database-outline" size={11} color={C.textSecondary} />
+                  <Text style={[styles.sourcesText, { color: C.textSecondary }]}>{item.sources.join(", ")}</Text>
                 </View>
               )}
               {item.confidence !== undefined && (
                 <View style={styles.confidenceRow}>
-                  <View style={styles.confidenceBar}>
+                  <View style={[styles.confidenceBar, { backgroundColor: C.confidenceBarBg }]}>
                     <View style={[styles.confidenceFill, { width: `${Math.round(item.confidence * 100)}%` as any, backgroundColor: item.confidence > 0.7 ? "#00C853" : "#FF6F00" }]} />
                   </View>
-                  <Text style={styles.confidenceText}>{Math.round(item.confidence * 100)}% confident</Text>
+                  <Text style={[styles.confidenceText, { color: C.textSecondary }]}>{Math.round(item.confidence * 100)}% confident</Text>
                 </View>
               )}
               {item.escalated && (
-                <View style={styles.escalatedBadge}>
+                <View style={[styles.escalatedBadge, { backgroundColor: C.escalatedBadgeBg, borderColor: C.escalatedBadgeBorder }]}>
                   <MaterialCommunityIcons name="ticket-outline" size={12} color="#FF6F00" />
-                  <Text style={styles.escalatedText}>Escalated to HR ? ticket created</Text>
+                  <Text style={[styles.escalatedText, { color: "#FF6F00" }]}>Escalated to HR • ticket created</Text>
                 </View>
               )}
-              <Text style={[styles.bubbleTime, { color: "#555" }]}>{formatTime(item.timestamp)}</Text>
+              <Text style={[styles.bubbleTime, { color: C.bubbleTimeAgent }]}>{formatTime(item.timestamp)}</Text>
             </View>
           )}
         </View>
         {isUser && (
-          <View style={styles.userAvatar}>
-            <Text style={styles.userAvatarText}>{user?.avatar || "U"}</Text>
+          <View style={[styles.userAvatar, { backgroundColor: C.userAvatarBg, borderColor: C.userAvatarBorder }]}>
+            <Text style={[styles.userAvatarText, { color: C.userAvatarText }]}>{user?.avatar || "U"}</Text>
           </View>
         )}
       </View>
@@ -472,21 +538,21 @@ const HRAgentScreen = () => {
   };
 
   const renderTicket = ({ item }: { item: TicketItem }) => (
-    <View style={styles.ticketCard}>
+    <View style={[styles.ticketCard, { backgroundColor: C.cardBg, borderColor: C.cardBorder }]}>
       <View style={styles.ticketHeader}>
-        <Text style={styles.ticketCode}>{item.ticket_code || `TKT-${item.id?.slice(0, 6)}`}</Text>
+        <Text style={[styles.ticketCode, { color: HR_ACCENT }]}>{item.ticket_code || `TKT-${item.id?.slice(0, 6)}`}</Text>
         <View style={[styles.priorityBadge, { borderColor: priorityColor(item.priority) }]}>
           <Text style={[styles.priorityText, { color: priorityColor(item.priority) }]}>{(item.priority || "low").toUpperCase()}</Text>
         </View>
       </View>
-      <Text style={styles.ticketSubject}>{item.subject}</Text>
-      <Text style={styles.ticketCategory}>{item.category}</Text>
+      <Text style={[styles.ticketSubject, { color: C.textPrimary }]}>{item.subject}</Text>
+      <Text style={[styles.ticketCategory, { color: C.textSecondary }]}>{item.category}</Text>
       <View style={styles.ticketFooter}>
         <View style={styles.statusBadge}>
           <View style={[styles.statusDot, { backgroundColor: item.status === "open" ? "#FF6F00" : "#00C853" }]} />
-          <Text style={styles.statusText}>{(item.status || "open").toUpperCase()}</Text>
+          <Text style={[styles.statusText, { color: C.textSecondary }]}>{(item.status || "open").toUpperCase()}</Text>
         </View>
-        <Text style={styles.ticketDate}>{item.created_date ? new Date(item.created_date).toLocaleDateString() : ""}</Text>
+        <Text style={[styles.ticketDate, { color: C.textSecondary }]}>{item.created_date ? new Date(item.created_date).toLocaleDateString() : ""}</Text>
       </View>
     </View>
   );
@@ -502,7 +568,9 @@ const HRAgentScreen = () => {
           <View
             style={[
               styles.actionMessageBanner,
-              actionMessage.type === "success" ? styles.actionMessageSuccess : styles.actionMessageError,
+              actionMessage.type === "success"
+                ? [styles.actionMessageSuccess, { backgroundColor: C.actionMessageSuccessBg, borderColor: C.actionMessageSuccessBorder }]
+                : [styles.actionMessageError, { backgroundColor: C.actionMessageErrorBg, borderColor: C.actionMessageErrorBorder }],
             ]}
           >
             <MaterialCommunityIcons
@@ -519,20 +587,22 @@ const HRAgentScreen = () => {
               {actionMessage.text}
             </Text>
             <TouchableOpacity onPress={() => setActionMessage(null)}>
-              <MaterialCommunityIcons name="close" size={16} color="#A0A0A0" />
+              <MaterialCommunityIcons name="close" size={16} color={C.textSecondary} />
             </TouchableOpacity>
           </View>
         )}
 
         <ActionCard
+          C={C}
           icon="beach"
           title="Leave Request"
           subtitle="Raise a new PTO / leave request"
           expanded={expandedSection === "leave"}
           onToggle={() => toggleSection("leave")}
         >
-          <Text style={styles.fieldLabel}>Leave Type</Text>
+          <Text style={[styles.fieldLabel, { color: C.textSecondary }]}>Leave Type</Text>
           <Dropdown
+            C={C}
             value={leaveType}
             options={LEAVE_TYPE_OPTIONS}
             placeholder="Select leave type"
@@ -541,22 +611,22 @@ const HRAgentScreen = () => {
 
           <View style={styles.fieldRow}>
             <View style={styles.fieldHalf}>
-              <Text style={styles.fieldLabel}>Start Date</Text>
+              <Text style={[styles.fieldLabel, { color: C.textSecondary }]}>Start Date</Text>
               <TextInput
-                style={styles.fieldInput}
+                style={[styles.fieldInput, { backgroundColor: C.fieldInputBg, borderColor: C.fieldInputBorder, color: C.textPrimary }]}
                 placeholder="dd-mm-yyyy"
-                placeholderTextColor="rgba(255,255,255,0.35)"
+                placeholderTextColor={C.placeholderStrong}
                 value={leaveStart}
                 onChangeText={setLeaveStart}
                 maxLength={10}
               />
             </View>
             <View style={styles.fieldHalf}>
-              <Text style={styles.fieldLabel}>End Date</Text>
+              <Text style={[styles.fieldLabel, { color: C.textSecondary }]}>End Date</Text>
               <TextInput
-                style={styles.fieldInput}
+                style={[styles.fieldInput, { backgroundColor: C.fieldInputBg, borderColor: C.fieldInputBorder, color: C.textPrimary }]}
                 placeholder="dd-mm-yyyy"
-                placeholderTextColor="rgba(255,255,255,0.35)"
+                placeholderTextColor={C.placeholderStrong}
                 value={leaveEnd}
                 onChangeText={setLeaveEnd}
                 maxLength={10}
@@ -564,107 +634,110 @@ const HRAgentScreen = () => {
             </View>
           </View>
 
-          <Text style={styles.fieldLabel}>Reason</Text>
+          <Text style={[styles.fieldLabel, { color: C.textSecondary }]}>Reason</Text>
           <TextInput
-            style={[styles.fieldInput, styles.fieldInputMultiline]}
+            style={[styles.fieldInput, styles.fieldInputMultiline, { backgroundColor: C.fieldInputBg, borderColor: C.fieldInputBorder, color: C.textPrimary }]}
             placeholder="Reason for leave"
-            placeholderTextColor="rgba(255,255,255,0.35)"
+            placeholderTextColor={C.placeholderStrong}
             value={leaveReason}
             onChangeText={setLeaveReason}
             multiline
           />
 
           <TouchableOpacity
-            style={[styles.primaryButton, leaveSubmitting && styles.primaryButtonDisabled]}
+            style={[styles.primaryButton, { backgroundColor: HR_ACCENT }, leaveSubmitting && styles.primaryButtonDisabled]}
             onPress={handleRaiseLeave}
             disabled={leaveSubmitting}
           >
             {leaveSubmitting ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Text style={styles.primaryButtonText}>Raise Leave Request</Text>
+              <Text style={[styles.primaryButtonText, { color: C.primaryButtonText }]}>Raise Leave Request</Text>
             )}
           </TouchableOpacity>
         </ActionCard>
 
         <ActionCard
+          C={C}
           icon="account-edit-outline"
           title="Personal Info"
           subtitle="Update your contact and emergency details"
           expanded={expandedSection === "profile"}
           onToggle={() => toggleSection("profile")}
         >
-          <Text style={styles.fieldLabel}>Phone</Text>
+          <Text style={[styles.fieldLabel, { color: C.textSecondary }]}>Phone</Text>
           <TextInput
-            style={styles.fieldInput}
+            style={[styles.fieldInput, { backgroundColor: C.fieldInputBg, borderColor: C.fieldInputBorder, color: C.textPrimary }]}
             placeholder="Phone number"
-            placeholderTextColor="rgba(255,255,255,0.35)"
+            placeholderTextColor={C.placeholderStrong}
             value={phone}
             onChangeText={setPhone}
             keyboardType="phone-pad"
           />
 
-          <Text style={styles.fieldLabel}>Personal Email</Text>
+          <Text style={[styles.fieldLabel, { color: C.textSecondary }]}>Personal Email</Text>
           <TextInput
-            style={styles.fieldInput}
+            style={[styles.fieldInput, { backgroundColor: C.fieldInputBg, borderColor: C.fieldInputBorder, color: C.textPrimary }]}
             placeholder="Personal email"
-            placeholderTextColor="rgba(255,255,255,0.35)"
+            placeholderTextColor={C.placeholderStrong}
             value={personalEmail}
             onChangeText={setPersonalEmail}
             keyboardType="email-address"
             autoCapitalize="none"
           />
 
-          <Text style={styles.fieldLabel}>Address</Text>
+          <Text style={[styles.fieldLabel, { color: C.textSecondary }]}>Address</Text>
           <TextInput
-            style={styles.fieldInput}
+            style={[styles.fieldInput, { backgroundColor: C.fieldInputBg, borderColor: C.fieldInputBorder, color: C.textPrimary }]}
             placeholder="Address"
-            placeholderTextColor="rgba(255,255,255,0.35)"
+            placeholderTextColor={C.placeholderStrong}
             value={address}
             onChangeText={setAddress}
           />
 
-          <Text style={styles.fieldLabel}>Emergency Contact</Text>
+          <Text style={[styles.fieldLabel, { color: C.textSecondary }]}>Emergency Contact</Text>
           <TextInput
-            style={styles.fieldInput}
+            style={[styles.fieldInput, { backgroundColor: C.fieldInputBg, borderColor: C.fieldInputBorder, color: C.textPrimary }]}
             placeholder="Emergency contact number"
-            placeholderTextColor="rgba(255,255,255,0.35)"
+            placeholderTextColor={C.placeholderStrong}
             value={emergencyContact}
             onChangeText={setEmergencyContact}
             keyboardType="phone-pad"
           />
 
           <TouchableOpacity
-            style={[styles.primaryButton, profileSubmitting && styles.primaryButtonDisabled]}
+            style={[styles.primaryButton, { backgroundColor: HR_ACCENT }, profileSubmitting && styles.primaryButtonDisabled]}
             onPress={handleUpdateProfile}
             disabled={profileSubmitting}
           >
             {profileSubmitting ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Text style={styles.primaryButtonText}>Update Personal Info</Text>
+              <Text style={[styles.primaryButtonText, { color: C.primaryButtonText }]}>Update Personal Info</Text>
             )}
           </TouchableOpacity>
         </ActionCard>
 
         <ActionCard
+          C={C}
           icon="heart-outline"
           title="Benefit Enrollment"
           subtitle="Enroll yourself or a dependent in a benefit plan"
           expanded={expandedSection === "benefits"}
           onToggle={() => toggleSection("benefits")}
         >
-          <Text style={styles.fieldLabel}>Benefit Plan Name</Text>
+          <Text style={[styles.fieldLabel, { color: C.textSecondary }]}>Benefit Plan Name</Text>
           <TextInput
-            style={styles.fieldInput}
+            style={[styles.fieldInput, { backgroundColor: C.fieldInputBg, borderColor: C.fieldInputBorder, color: C.textPrimary }]}
             placeholder="e.g. Health Insurance Plan A"
-            placeholderTextColor="rgba(255,255,255,0.35)"
+            placeholderTextColor={C.placeholderStrong}
             value={benefitPlan}
             onChangeText={setBenefitPlan}
           />
 
-          <Text style={styles.fieldLabel}>Relationship</Text>
+          <Text style={[styles.fieldLabel, { color: C.textSecondary }]}>Relationship</Text>
           <Dropdown
+            C={C}
             value={benefitRelationship}
             options={RELATIONSHIP_OPTIONS}
             placeholder="Select relationship"
@@ -672,14 +745,14 @@ const HRAgentScreen = () => {
           />
 
           <TouchableOpacity
-            style={[styles.primaryButton, benefitSubmitting && styles.primaryButtonDisabled]}
+            style={[styles.primaryButton, { backgroundColor: HR_ACCENT }, benefitSubmitting && styles.primaryButtonDisabled]}
             onPress={handleEnrollBenefit}
             disabled={benefitSubmitting}
           >
             {benefitSubmitting ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Text style={styles.primaryButtonText}>Submit Enrollment</Text>
+              <Text style={[styles.primaryButtonText, { color: C.primaryButtonText }]}>Submit Enrollment</Text>
             )}
           </TouchableOpacity>
         </ActionCard>
@@ -688,58 +761,54 @@ const HRAgentScreen = () => {
   );
 
   return (
-    <View style={styles.container}>
-      <LinearGradient colors={["#000a1a", "#080f20", "#0D0D0D"]} style={StyleSheet.absoluteFillObject} />
-      <AnimatedOrb style={styles.orb1} />
-      <AnimatedOrb style={styles.orb2} />
+    <View style={[styles.container, { backgroundColor: C.bg }]}>
+      <LinearGradient colors={C.gradient as any} style={StyleSheet.absoluteFillObject} />
+      <AnimatedOrb style={[styles.orb1, { backgroundColor: C.orb1 }]} />
+      <AnimatedOrb style={[styles.orb2, { backgroundColor: C.orb2 }]} />
 
-      {/* Header */}
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
-          <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
+          <MaterialCommunityIcons name="menu" size={26} color={C.menuIconColor} />
         </TouchableOpacity>
         <View style={styles.topBarCenter}>
-          <View style={styles.agentIconLarge}>
+          <View style={[styles.agentIconLarge, { backgroundColor: HR_ACCENT, borderColor: C.agentIconBorder }]}>
             <MaterialCommunityIcons name="robot" size={20} color="#FFFFFF" />
           </View>
           <View>
-            <Text style={styles.topTitle}>HR Virtual Agent</Text>
-            <Text style={styles.topSubtitle}>AI-powered HR assistant</Text>
+            <Text style={[styles.topTitle, { color: C.textPrimary }]}>HR Virtual Agent</Text>
+            <Text style={[styles.topSubtitle, { color: C.textSecondary }]}>AI-powered HR assistant</Text>
           </View>
         </View>
         <View style={styles.onlineBadge}>
-          <View style={styles.onlineDot} />
-          <Text style={styles.onlineText}>Online</Text>
+          <View style={[styles.onlineDot, { backgroundColor: "#00C853" }]} />
+          <Text style={[styles.onlineText, { color: "#00C853" }]}>Online</Text>
         </View>
       </View>
 
-      {/* Tabs */}
-      <View style={styles.tabRow}>
-        <TouchableOpacity style={[styles.tab, activeTab === "chat" && styles.tabActive]} onPress={() => setActiveTab("chat")}>
-          <MaterialCommunityIcons name="chat-outline" size={16} color={activeTab === "chat" ? "#FFFFFF" : "#A0A0A0"} />
-          <Text style={[styles.tabText, activeTab === "chat" && styles.tabTextActive]}>Chat</Text>
+      <View style={[styles.tabRow, { backgroundColor: C.tabRowBg, borderColor: C.tabRowBorder }]}>
+        <TouchableOpacity style={[styles.tab, activeTab === "chat" && [styles.tabActive, { backgroundColor: HR_ACCENT }]]} onPress={() => setActiveTab("chat")}>
+          <MaterialCommunityIcons name="chat-outline" size={16} color={activeTab === "chat" ? "#FFFFFF" : C.textSecondary} />
+          <Text style={[styles.tabText, { color: C.textSecondary }, activeTab === "chat" && { color: "#FFFFFF" }]}>Chat</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.tab, activeTab === "tickets" && styles.tabActive]} onPress={() => setActiveTab("tickets")}>
-          <MaterialCommunityIcons name="ticket-outline" size={16} color={activeTab === "tickets" ? "#FFFFFF" : "#A0A0A0"} />
-          <Text style={[styles.tabText, activeTab === "tickets" && styles.tabTextActive]}>
+        <TouchableOpacity style={[styles.tab, activeTab === "tickets" && [styles.tabActive, { backgroundColor: HR_ACCENT }]]} onPress={() => setActiveTab("tickets")}>
+          <MaterialCommunityIcons name="ticket-outline" size={16} color={activeTab === "tickets" ? "#FFFFFF" : C.textSecondary} />
+          <Text style={[styles.tabText, { color: C.textSecondary }, activeTab === "tickets" && { color: "#FFFFFF" }]}>
             Tickets {tickets.length > 0 ? `(${tickets.length})` : ""}
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.tab, activeTab === "actions" && styles.tabActive]} onPress={() => setActiveTab("actions")}>
-          <MaterialCommunityIcons name="lightning-bolt-outline" size={16} color={activeTab === "actions" ? "#FFFFFF" : "#A0A0A0"} />
-          <Text style={[styles.tabText, activeTab === "actions" && styles.tabTextActive]}>Actions</Text>
+        <TouchableOpacity style={[styles.tab, activeTab === "actions" && [styles.tabActive, { backgroundColor: HR_ACCENT }]]} onPress={() => setActiveTab("actions")}>
+          <MaterialCommunityIcons name="lightning-bolt-outline" size={16} color={activeTab === "actions" ? "#FFFFFF" : C.textSecondary} />
+          <Text style={[styles.tabText, { color: C.textSecondary }, activeTab === "actions" && { color: "#FFFFFF" }]}>Actions</Text>
         </TouchableOpacity>
       </View>
 
       {activeTab === "chat" ? (
         <View style={{ flex: 1 }}>
-
-          {/* Quick Suggestions - always visible */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.suggestionsRow}>
             {QUICK_SUGGESTIONS.map((s) => (
-              <TouchableOpacity key={s} style={styles.suggestion} onPress={() => sendQuick(s)}>
-                <MaterialCommunityIcons name="lightning-bolt" size={11} color="#6ba3ff" />
-                <Text style={styles.suggestionText}>{s}</Text>
+              <TouchableOpacity key={s} style={[styles.suggestion, { backgroundColor: C.suggestionBg, borderColor: C.suggestionBorder }]} onPress={() => sendQuick(s)}>
+                <MaterialCommunityIcons name="lightning-bolt" size={11} color={C.suggestionText} />
+                <Text style={[styles.suggestionText, { color: C.suggestionText }]}>{s}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -747,8 +816,8 @@ const HRAgentScreen = () => {
           <View style={styles.messagesArea}>
             {historyLoading ? (
               <View style={styles.loadingCenter}>
-                <ActivityIndicator size="large" color={ACCENT} />
-                <Text style={styles.loadingText}>Loading conversation...</Text>
+                <ActivityIndicator size="large" color={HR_ACCENT} />
+                <Text style={[styles.loadingText, { color: C.textSecondary }]}>Loading conversation...</Text>
               </View>
             ) : (
               <FlatList
@@ -760,8 +829,8 @@ const HRAgentScreen = () => {
                 onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: false })}
                 ListEmptyComponent={
                   <View style={styles.emptyChat}>
-                    <MaterialCommunityIcons name="robot-outline" size={56} color={ACCENT} />
-                    <Text style={styles.emptyChatText}>Ask me anything about HR policies, leave, payroll, or benefits!</Text>
+                    <MaterialCommunityIcons name="robot-outline" size={56} color={HR_ACCENT} />
+                    <Text style={[styles.emptyChatText, { color: C.textSecondary }]}>Ask me anything about HR policies, leave, payroll, or benefits!</Text>
                   </View>
                 }
               />
@@ -769,14 +838,14 @@ const HRAgentScreen = () => {
 
             {loading && (
               <View style={styles.typingRow}>
-                <View style={styles.agentAvatar}>
+                <View style={[styles.agentAvatar, { backgroundColor: HR_ACCENT, borderColor: C.agentAvatarBorder }]}>
                   <MaterialCommunityIcons name="robot" size={18} color="#FFFFFF" />
                 </View>
-                <View style={styles.typingBubble}>
+                <View style={[styles.typingBubble, { backgroundColor: C.bubbleAgentBg, borderColor: C.bubbleAgentBorder }]}>
                   <View style={styles.typingDots}>
-                    <View style={[styles.dot, { opacity: 0.4 }]} />
-                    <View style={[styles.dot, { opacity: 0.7 }]} />
-                    <View style={styles.dot} />
+                    <View style={[styles.dot, { backgroundColor: HR_ACCENT, opacity: 0.4 }]} />
+                    <View style={[styles.dot, { backgroundColor: HR_ACCENT, opacity: 0.7 }]} />
+                    <View style={[styles.dot, { backgroundColor: HR_ACCENT }]} />
                   </View>
                 </View>
               </View>
@@ -788,21 +857,25 @@ const HRAgentScreen = () => {
             keyboardVerticalOffset={Platform.OS === "ios" ? 20 : 0}
           >
             <TouchableOpacity
-              style={[styles.escalateToggle, escalateNext && styles.escalateToggleActive]}
+              style={[
+                styles.escalateToggle,
+                { backgroundColor: C.escalateBg, borderColor: C.escalateBorder },
+                escalateNext && [styles.escalateToggleActive, { backgroundColor: C.escalateToggleActiveBg, borderColor: C.escalateToggleActiveBorder }]
+              ]}
               onPress={() => setEscalateNext(!escalateNext)}
             >
-              <MaterialCommunityIcons name="ticket-outline" size={14} color={escalateNext ? "#FFFFFF" : "#A0A0A0"} />
-              <Text style={[styles.escalateText, escalateNext && { color: "#FFFFFF" }]}>
+              <MaterialCommunityIcons name="ticket-outline" size={14} color={escalateNext ? "#FFFFFF" : C.textSecondary} />
+              <Text style={[styles.escalateText, { color: C.textSecondary }, escalateNext && { color: "#FFFFFF" }]}>
                 {escalateNext ? "Will escalate to HR" : "Escalate to HR"}
               </Text>
             </TouchableOpacity>
 
-            <View style={styles.inputBar}>
-              <View style={styles.inputPill}>
+            <View style={[styles.inputBar, { backgroundColor: C.inputBarBg, borderTopColor: C.inputBarBorder }]}>
+              <View style={[styles.inputPill, { backgroundColor: C.inputPillBg, borderColor: C.inputPillBorder }]}>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { color: C.textPrimary }]}
                   placeholder="Ask anything about HR..."
-                  placeholderTextColor="rgba(255,255,255,0.45)"
+                  placeholderTextColor={C.placeholder}
                   value={input}
                   onChangeText={setInput}
                   multiline
@@ -829,9 +902,9 @@ const HRAgentScreen = () => {
           renderItem={renderTicket}
           ListEmptyComponent={
             <View style={styles.emptyTickets}>
-              <MaterialCommunityIcons name="ticket-outline" size={56} color={ACCENT} />
-              <Text style={styles.emptyTicketsText}>No escalated tickets yet</Text>
-              <Text style={styles.emptyTicketsSubtext}>When you escalate a query to HR, tickets will appear here</Text>
+              <MaterialCommunityIcons name="ticket-outline" size={56} color={HR_ACCENT} />
+              <Text style={[styles.emptyTicketsText, { color: C.textPrimary }]}>No escalated tickets yet</Text>
+              <Text style={[styles.emptyTicketsSubtext, { color: C.textSecondary }]}>When you escalate a query to HR, tickets will appear here</Text>
             </View>
           }
         />
@@ -843,57 +916,57 @@ const HRAgentScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0D0D0D" },
-  orb1: { position: "absolute", width: 280, height: 280, borderRadius: 999, backgroundColor: "rgba(3, 67, 168, 0.2)", top: -80, right: -60 },
-  orb2: { position: "absolute", width: 200, height: 200, borderRadius: 999, backgroundColor: "rgba(3, 67, 168, 0.12)", bottom: 120, left: -60 },
+  container: { flex: 1 },
+  orb1: { position: "absolute", width: 280, height: 280, borderRadius: 999, top: -80, right: -60 },
+  orb2: { position: "absolute", width: 200, height: 200, borderRadius: 999, bottom: 120, left: -60 },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 20, paddingBottom: 12, zIndex: 2 },
   topBarCenter: { flexDirection: "row", alignItems: "center", gap: 10 },
-  agentIconLarge: { width: 38, height: 38, borderRadius: 19, backgroundColor: ACCENT, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.3)" },
-  topTitle: { fontSize: 16, fontWeight: "700", color: "#FFFFFF" },
-  topSubtitle: { fontSize: 11, color: "rgba(255,255,255,0.45)" },
+  agentIconLarge: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", borderWidth: 1.5 },
+  topTitle: { fontSize: 16, fontWeight: "700" },
+  topSubtitle: { fontSize: 11 },
   onlineBadge: { flexDirection: "row", alignItems: "center", gap: 5 },
-  onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#00C853" },
-  onlineText: { fontSize: 11, color: "#00C853", fontWeight: "600" },
-  tabRow: { flexDirection: "row", marginHorizontal: 16, marginBottom: 8, backgroundColor: "rgba(255,255,255,0.05)", borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", padding: 4, zIndex: 2 },
+  onlineDot: { width: 7, height: 7, borderRadius: 4 },
+  onlineText: { fontSize: 11, fontWeight: "600" },
+  tabRow: { flexDirection: "row", marginHorizontal: 16, marginBottom: 8, borderRadius: 12, borderWidth: 1, padding: 4, zIndex: 2 },
   tab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 8, borderRadius: 10, gap: 6 },
-  tabActive: { backgroundColor: ACCENT },
-  tabText: { fontSize: 12, fontWeight: "600", color: "#A0A0A0" },
-  tabTextActive: { color: "#FFFFFF" },
+  tabActive: {},
+  tabText: { fontSize: 12, fontWeight: "600" },
+  tabTextActive: {},
   suggestionsRow: { paddingHorizontal: 12, paddingBottom: 8, maxHeight: 48 },
-  suggestion: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(3,67,168,0.15)", borderWidth: 1, borderColor: "rgba(3,67,168,0.4)", borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8 },
-  suggestionText: { color: "#6ba3ff", fontSize: 12, fontWeight: "500" },
+  suggestion: { flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, marginRight: 8 },
+  suggestionText: { fontSize: 12, fontWeight: "500" },
   messagesList: { paddingHorizontal: 12, paddingVertical: 8, paddingBottom: 16 },
   msgRow: { flexDirection: "row", marginBottom: 12, alignItems: "flex-end" },
   msgRowUser: { justifyContent: "flex-end" },
   msgRowAgent: { justifyContent: "flex-start" },
-  agentAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: ACCENT, alignItems: "center", justifyContent: "center", marginRight: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
-  userAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.1)", alignItems: "center", justifyContent: "center", marginLeft: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
-  userAvatarText: { color: "#FFFFFF", fontWeight: "700", fontSize: 12 },
+  agentAvatar: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", marginRight: 8, borderWidth: 1 },
+  userAvatar: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", marginLeft: 8, borderWidth: 1 },
+  userAvatarText: { fontWeight: "700", fontSize: 12 },
   bubble: { maxWidth: "75%" },
   bubbleUser: { borderRadius: 18, overflow: "hidden" },
-  bubbleAgent: { backgroundColor: "rgba(255,255,255,0.06)", borderRadius: 18, borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" },
+  bubbleAgent: { borderRadius: 18, borderWidth: 1 },
   bubbleGradient: { padding: 12 },
   bubbleAgentInner: { padding: 12 },
-  bubbleTextUser: { color: "#FFFFFF", fontSize: 14, fontWeight: "500", lineHeight: 20 },
-  bubbleTextAgent: { color: "#FFFFFF", fontSize: 14, lineHeight: 20, marginTop: 4 },
-  bubbleTime: { fontSize: 10, color: "rgba(255,255,255,0.4)", marginTop: 4, textAlign: "right" },
+  bubbleTextUser: { fontSize: 14, fontWeight: "500", lineHeight: 20 },
+  bubbleTextAgent: { fontSize: 14, lineHeight: 20, marginTop: 4 },
+  bubbleTime: { fontSize: 10, marginTop: 4, textAlign: "right" },
   topicBadge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, alignSelf: "flex-start", marginBottom: 4 },
   topicText: { fontSize: 10, fontWeight: "700" },
   sourcesRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
-  sourcesText: { fontSize: 10, color: "#A0A0A0", flex: 1 },
+  sourcesText: { fontSize: 10, flex: 1 },
   confidenceRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 },
-  confidenceBar: { flex: 1, height: 3, backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 2, overflow: "hidden" },
+  confidenceBar: { flex: 1, height: 3, borderRadius: 2, overflow: "hidden" },
   confidenceFill: { height: 3, borderRadius: 2 },
-  confidenceText: { fontSize: 10, color: "#A0A0A0" },
-  escalatedBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(255,111,0,0.1)", borderWidth: 1, borderColor: "rgba(255,111,0,0.3)", padding: 6, borderRadius: 8, marginTop: 6 },
-  escalatedText: { fontSize: 11, color: "#FF6F00", fontWeight: "600" },
+  confidenceText: { fontSize: 10 },
+  escalatedBadge: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, padding: 6, borderRadius: 8, marginTop: 6 },
+  escalatedText: { fontSize: 11, fontWeight: "600" },
   typingRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, marginBottom: 8 },
-  typingBubble: { backgroundColor: "rgba(255,255,255,0.06)", borderRadius: 18, borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", padding: 12, marginLeft: 8 },
+  typingBubble: { borderRadius: 18, borderWidth: 1, padding: 12, marginLeft: 8 },
   typingDots: { flexDirection: "row", gap: 4 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: ACCENT },
-  escalateToggle: { flexDirection: "row", alignItems: "center", gap: 6, marginHorizontal: 16, marginBottom: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.04)" },
-  escalateToggleActive: { backgroundColor: "rgba(255,111,0,0.15)", borderColor: "rgba(255,111,0,0.4)" },
-  escalateText: { fontSize: 12, color: "#A0A0A0", fontWeight: "500" },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  escalateToggle: { flexDirection: "row", alignItems: "center", gap: 6, marginHorizontal: 16, marginBottom: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1, alignSelf: "flex-start" },
+  escalateToggleActive: {},
+  escalateText: { fontSize: 12, fontWeight: "500" },
   messagesArea: { flex: 1 },
   inputBar: {
     flexDirection: "row",
@@ -902,47 +975,42 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: Platform.OS === "ios" ? 20 : 14,
     gap: 10,
-    backgroundColor: "rgba(255,255,255,0.03)",
     borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.08)",
   },
   inputPill: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.08)",
     borderRadius: 26,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
     paddingHorizontal: 18,
     height: 52,
   },
-  input: { flex: 1, color: "#FFFFFF", fontSize: 15, paddingVertical: 0 },
+  input: { flex: 1, fontSize: 15, paddingVertical: 0 },
   sendBtn: { borderRadius: 25, overflow: "hidden" },
   sendBtnDisabled: { opacity: 0.4 },
   sendGradient: { width: 50, height: 50, alignItems: "center", justifyContent: "center", borderRadius: 25 },
   loadingCenter: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  loadingText: { color: "#A0A0A0", fontSize: 14 },
+  loadingText: { fontSize: 14 },
   emptyChat: { alignItems: "center", paddingTop: 60, paddingHorizontal: 32, gap: 12 },
-  emptyChatText: { color: "#A0A0A0", fontSize: 14, textAlign: "center", lineHeight: 22 },
+  emptyChatText: { fontSize: 14, textAlign: "center", lineHeight: 22 },
   ticketsList: { paddingHorizontal: 16, paddingVertical: 8, paddingBottom: 80 },
-  ticketCard: { backgroundColor: "rgba(255,255,255,0.05)", borderRadius: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", padding: 14, marginBottom: 10 },
+  ticketCard: { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 10 },
   ticketHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
-  ticketCode: { fontSize: 12, fontWeight: "700", color: ACCENT },
+  ticketCode: { fontSize: 12, fontWeight: "700" },
   priorityBadge: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
   priorityText: { fontSize: 10, fontWeight: "700" },
-  ticketSubject: { fontSize: 14, fontWeight: "600", color: "#FFFFFF", marginBottom: 4 },
-  ticketCategory: { fontSize: 12, color: "#A0A0A0", marginBottom: 8 },
+  ticketSubject: { fontSize: 14, fontWeight: "600", marginBottom: 4 },
+  ticketCategory: { fontSize: 12, marginBottom: 8 },
   ticketFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   statusBadge: { flexDirection: "row", alignItems: "center", gap: 5 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusText: { fontSize: 11, color: "#A0A0A0", fontWeight: "600" },
-  ticketDate: { fontSize: 11, color: "#555" },
+  statusText: { fontSize: 11, fontWeight: "600" },
+  ticketDate: { fontSize: 11 },
   emptyTickets: { alignItems: "center", paddingTop: 80, gap: 10, paddingHorizontal: 32 },
-  emptyTicketsText: { fontSize: 16, fontWeight: "600", color: "#FFFFFF" },
-  emptyTicketsSubtext: { fontSize: 13, color: "#A0A0A0", textAlign: "center", lineHeight: 20 },
+  emptyTicketsText: { fontSize: 16, fontWeight: "600" },
+  emptyTicketsSubtext: { fontSize: 13, textAlign: "center", lineHeight: 20 },
 
-  // Actions tab
   actionsList: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40 },
   actionMessageBanner: {
     flexDirection: "row",
@@ -953,14 +1021,12 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 14,
   },
-  actionMessageSuccess: { backgroundColor: "rgba(0,200,83,0.1)", borderColor: "rgba(0,200,83,0.3)" },
-  actionMessageError: { backgroundColor: "rgba(244,67,54,0.1)", borderColor: "rgba(244,67,54,0.3)" },
+  actionMessageSuccess: {},
+  actionMessageError: {},
   actionMessageText: { flex: 1, fontSize: 13, fontWeight: "600" },
   actionCard: {
-    backgroundColor: "rgba(255,255,255,0.05)",
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
     marginBottom: 12,
     overflow: "hidden",
   },
@@ -969,24 +1035,20 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: "rgba(3,67,168,0.15)",
     alignItems: "center",
     justifyContent: "center",
   },
-  actionCardTitle: { fontSize: 14, fontWeight: "700", color: "#FFFFFF" },
-  actionCardSubtitle: { fontSize: 11, color: "#A0A0A0", marginTop: 2 },
+  actionCardTitle: { fontSize: 14, fontWeight: "700" },
+  actionCardSubtitle: { fontSize: 11, marginTop: 2 },
   actionCardBody: { paddingHorizontal: 14, paddingBottom: 16, paddingTop: 4 },
-  fieldLabel: { fontSize: 12, fontWeight: "600", color: "#A0A0A0", marginBottom: 6, marginTop: 10 },
+  fieldLabel: { fontSize: 12, fontWeight: "600", marginBottom: 6, marginTop: 10 },
   fieldRow: { flexDirection: "row", gap: 10 },
   fieldHalf: { flex: 1 },
   fieldInput: {
-    backgroundColor: "rgba(255,255,255,0.08)",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: "#FFFFFF",
     fontSize: 14,
   },
   fieldInputMultiline: { minHeight: 80, textAlignVertical: "top" },
@@ -994,21 +1056,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "rgba(255,255,255,0.08)",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  dropdownValueText: { color: "#FFFFFF", fontSize: 14 },
-  dropdownPlaceholderText: { color: "rgba(255,255,255,0.35)", fontSize: 14 },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", padding: 32 },
+  dropdownValueText: { fontSize: 14 },
+  dropdownPlaceholderText: { fontSize: 14 },
+  modalOverlay: { flex: 1, justifyContent: "center", padding: 32 },
   dropdownModal: {
-    backgroundColor: "#13131a",
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
     paddingVertical: 6,
   },
   dropdownOption: {
@@ -1018,16 +1076,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
   },
-  dropdownOptionText: { color: "#FFFFFF", fontSize: 15 },
+  dropdownOptionText: { fontSize: 15 },
   primaryButton: {
-    backgroundColor: ACCENT,
     borderRadius: 12,
     paddingVertical: 13,
     alignItems: "center",
     marginTop: 16,
   },
   primaryButtonDisabled: { opacity: 0.6 },
-  primaryButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
+  primaryButtonText: { fontSize: 14, fontWeight: "700" },
 });
 
 export default HRAgentScreen;

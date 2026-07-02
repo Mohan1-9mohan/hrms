@@ -13,12 +13,14 @@ import { ADMIN_THEME } from "../../constants/adminTheme";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import AnimatedOrb from "../../components/AnimatedOrb";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { punchInAttendance, punchOutAttendance } from "../../store/slices/attendanceSlice";
 
 const RED = "#C0392B";
 
 const AdminDashboardScreen = () => {
   const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
   const dispatch = useDispatch<AppDispatch>();
   const employees = useSelector((state: RootState) => state.employees?.list ?? []);
 const records = useSelector((state: RootState) => state.attendance?.records ?? []);
@@ -193,7 +195,7 @@ const user = useSelector((state: RootState) => state.auth.user);
       <AnimatedOrb style={styles.orb2} />
 
       <TouchableOpacity
-        style={styles.menuRow}
+        style={[styles.menuRow, { paddingTop: insets.top + 16 }]}
         onPress={() => { let nav: any = navigation; while (nav) { if (nav.getState?.()?.type === "drawer") { nav.dispatch(DrawerActions.openDrawer()); return; } nav = nav.getParent?.(); } }}
       >
         <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />

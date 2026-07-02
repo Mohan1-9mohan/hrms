@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface HeaderProps {
   title: string;
@@ -23,8 +24,10 @@ const Header: React.FC<HeaderProps> = ({
   userName,
   notificationCount = 0,
 }) => {
+  const insets = useSafeAreaInsets();
+
   return (
-    <View style={[styles.container, { borderBottomColor: primaryColor }]}>
+    <View style={[styles.container, { borderBottomColor: primaryColor, paddingTop: insets.top + 14 }]}>
       <View style={styles.left}>
         <Text style={styles.title}>{title}</Text>
         {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}

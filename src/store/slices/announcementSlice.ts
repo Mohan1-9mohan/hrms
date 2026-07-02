@@ -33,6 +33,33 @@ export const fetchAnnouncements = createAsyncThunk(
   }
 );
 
+
+export const createAnnouncement = createAsyncThunk(
+  "announcements/createAnnouncement",
+  async (announcementData: Record<string, unknown>, { rejectWithValue }) => {
+    try {
+      const data = await api.createAnnouncement("", announcementData);
+      return data;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to create announcement";
+      return rejectWithValue(message);
+    }
+  }
+);
+
+export const deleteAnnouncement = createAsyncThunk(
+  "announcements/deleteAnnouncement",
+  async (id: string, { rejectWithValue }) => {
+    try {
+      await api.deleteAnnouncement("", id);
+      return id;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to delete announcement";
+      return rejectWithValue(message);
+    }
+  }
+);
+
 const announcementSlice = createSlice({
   name: "announcements",
   initialState,
@@ -58,3 +85,4 @@ const announcementSlice = createSlice({
 });
 
 export default announcementSlice.reducer;
+

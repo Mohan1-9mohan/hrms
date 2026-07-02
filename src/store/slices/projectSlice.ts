@@ -1,4 +1,4 @@
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+﻿import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import * as api from "../../services/api";
 import { mockProjects } from "../../data/mockData";
 import { Project } from "../../types";
@@ -22,13 +22,23 @@ export const fetchProjects = createAsyncThunk(
   async (email: string, { rejectWithValue }) => {
     try {
       const data = await api.getProjects(email);
-      if (data.length === 0) {
-        return { list: mockProjects, usingFallback: true };
-      }
+      if (data.length === 0) return { list: mockProjects, usingFallback: true };
       return { list: data, usingFallback: false };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to load projects";
-      return rejectWithValue(message);
+      return rejectWithValue(error instanceof Error ? error.message : "Failed to load projects");
+    }
+  }
+);
+
+export const createProjectThunk = createAsyncThunk(
+  "projects/createProject",
+  async ({ email, data }: { email: string; data: Record<string, unknown> }, { rejectWithValue, dispatch }) => {
+    try {
+      await api.createProject(email, data);
+      await dispatch(fetchProjects(email));
+      return true;
+    } catch (error) {
+      return rejectWithValue(error instanceof Error ? error.message : "Failed to create project");
     }
   }
 );
@@ -39,10 +49,7 @@ const projectSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(fetchProjects.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
+      .addCase(fetchProjects.pending, (state) => { state.loading = true; state.error = null; })
       .addCase(fetchProjects.fulfilled, (state, action) => {
         state.loading = false;
         state.list = action.payload.list;

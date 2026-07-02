@@ -1,13 +1,14 @@
-﻿import React, { useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, FlatList, TextInput, Dimensions,
+  ActivityIndicator, FlatList, TextInput, Dimensions, Modal,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, DrawerActions } from "@react-navigation/native";
-import { useSelector } from "react-redux";
-import { RootState } from "../../store";
+import { useSelector, useDispatch } from "react-redux";
+import { RootState, AppDispatch } from "../../store";
+import { createEmployeeThunk } from "../../store/slices/employeeSlice";
 import AnimatedOrbs from "../../components/AnimatedOrbs";
 
 const ACCENT = "#0343a8";
@@ -21,6 +22,49 @@ const HREmployeesScreen = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDept, setSelectedDept] = useState("all");
   const [sortBy, setSortBy] = useState("name");
+  const dispatch = useDispatch<AppDispatch>();
+  const [addModalVisible, setAddModalVisible] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newDepartment, setNewDepartment] = useState("");
+  const [newDesignation, setNewDesignation] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [newRole, setNewRole] = useState("employee");
+  const [addSubmitting, setAddSubmitting] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+
+  const handleCreateEmployee = async () => {
+    if (!newName || !newEmail || !newDepartment || !newDesignation || !newPhone) {
+      setAddError("Please fill in all fields");
+      return;
+    }
+    setAddSubmitting(true);
+    setAddError(null);
+    try {
+      await dispatch(
+        createEmployeeThunk({
+          email: newEmail,
+          data: {
+            full_name: newName,
+            email: newEmail,
+            role: newRole,
+            department: newDepartment,
+            designation: newDesignation,
+            phone: newPhone,
+            location: "",
+            work_mode: "onsite",
+          },
+        })
+      ).unwrap();
+      setAddModalVisible(false);
+      setNewName(""); setNewEmail(""); setNewDepartment("");
+      setNewDesignation(""); setNewPhone(""); setNewRole("employee");
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Failed to add employee");
+    } finally {
+      setAddSubmitting(false);
+    }
+  };
 
   // Extract departments from employees
   const departments = useMemo(() => {
@@ -314,7 +358,7 @@ const HREmployeesScreen = () => {
           )}
 
           {/* Add Employee Button */}
-          <TouchableOpacity style={styles.addEmpBtn}>
+          <TouchableOpacity style={styles.addEmpBtn} onPress={() => setAddModalVisible(true)}>
             <LinearGradient
               colors={[ACCENT, "#0550c8"]}
               start={{ x: 0, y: 0 }}
@@ -329,6 +373,27 @@ const HREmployeesScreen = () => {
               <Text style={styles.addEmpBtnText}>Add Employee</Text>
             </LinearGradient>
           </TouchableOpacity>
+        <Modal visible={addModalVisible} transparent animationType="fade" onRequestClose={() => setAddModalVisible(false)}>
+          <View style={styles.modalOverlay}>
+            <View style={styles.addModalCard}>
+              <Text style={styles.addModalTitle}>Add Employee</Text>
+              {addError && <Text style={styles.addModalError}>{addError}</Text>}
+              <TextInput style={styles.addModalInput} placeholder="Full Name" placeholderTextColor="#888" value={newName} onChangeText={setNewName} />
+              <TextInput style={styles.addModalInput} placeholder="Email" placeholderTextColor="#888" value={newEmail} onChangeText={setNewEmail} autoCapitalize="none" keyboardType="email-address" />
+              <TextInput style={styles.addModalInput} placeholder="Department" placeholderTextColor="#888" value={newDepartment} onChangeText={setNewDepartment} />
+              <TextInput style={styles.addModalInput} placeholder="Designation" placeholderTextColor="#888" value={newDesignation} onChangeText={setNewDesignation} />
+              <TextInput style={styles.addModalInput} placeholder="Phone" placeholderTextColor="#888" value={newPhone} onChangeText={setNewPhone} keyboardType="phone-pad" />
+              <View style={styles.addModalBtnRow}>
+                <TouchableOpacity style={styles.addModalCancelBtn} onPress={() => setAddModalVisible(false)} disabled={addSubmitting}>
+                  <Text style={styles.addModalCancelText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.addModalSubmitBtn} onPress={handleCreateEmployee} disabled={addSubmitting}>
+                  {addSubmitting ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.addModalSubmitText}>Add</Text>}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
         </ScrollView>
       )}
     </View>
@@ -556,6 +621,16 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   addEmpBtnText: { fontSize: 16, fontWeight: "700", color: "#FFFFFF" },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: 20 },
+  addModalCard: { width: "100%", maxWidth: 400, backgroundColor: "#1A1A1A", borderRadius: 16, padding: 20 },
+  addModalTitle: { fontSize: 18, fontWeight: "700", color: "#FFFFFF", marginBottom: 14 },
+  addModalError: { color: "#F44336", fontSize: 13, marginBottom: 10 },
+  addModalInput: { backgroundColor: "#2A2A2A", borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: "#FFFFFF", fontSize: 14, marginBottom: 10 },
+  addModalBtnRow: { flexDirection: "row", justifyContent: "flex-end", marginTop: 8, gap: 10 },
+  addModalCancelBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
+  addModalCancelText: { color: "#A0A0A0", fontSize: 14, fontWeight: "600" },
+  addModalSubmitBtn: { backgroundColor: ACCENT, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10, minWidth: 70, alignItems: "center" },
+  addModalSubmitText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
 });
 
 export default HREmployeesScreen;

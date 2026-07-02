@@ -1,104 +1,131 @@
-import React from "react";
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from "react-native";
+﻿import React, { useEffect } from "react";
+import {
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, FlatList, ActivityIndicator,
+} from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { DrawerActions, useNavigation } from "@react-navigation/native";
-import { useSelector, shallowEqual } from "react-redux";
-import { RootState } from "../../store";
-import { HR_THEME } from "../../constants/hrTheme";
 import { LinearGradient } from "expo-linear-gradient";
-import AnimatedOrb from "../../components/AnimatedOrb";
+import { useNavigation, DrawerActions } from "@react-navigation/native";
+import { useSelector, useDispatch } from "react-redux";
+import { RootState, AppDispatch } from "../../store";
+import { fetchAnnouncements } from "../../store/slices/announcementSlice";
+import AnimatedOrbs from "../../components/AnimatedOrbs";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "../../context/ThemeContext";
+
+const ACCENT = "#0343a8";
+
+const priorityColors: Record<string, { bg: string; text: string }> = {
+  high: { bg: "rgba(239,68,68,0.15)", text: "#EF4444" },
+  normal: { bg: "rgba(3,67,168,0.15)", text: "#60a5fa" },
+  low: { bg: "rgba(34,197,94,0.15)", text: "#22C55E" },
+};
 
 const HRAnnouncementsScreen = () => {
   const navigation = useNavigation<any>();
-  const announcements = useSelector((state: RootState) => state.announcement?.list ?? [], shallowEqual);
+  const dispatch = useDispatch<AppDispatch>();
+  const insets = useSafeAreaInsets();
+  const email = useSelector((state: RootState) => state.auth.user?.email ?? "");
+  const announcements = useSelector((state: RootState) => state.announcement?.list ?? []);
+  const loading = useSelector((state: RootState) => state.announcement?.loading ?? false);
+  const { resolvedMode } = useTheme();
+  const isLight = resolvedMode === "light";
+
+  const C = {
+    bg: isLight ? "#F5F5F7" : "#0D0D0D",
+    gradient: isLight
+      ? (["#EAF1FB", "#F0F4FF", "#F5F5F7"] as const)
+      : (["#000a1a", "#000814", "#0D0D0D"] as const),
+    menuIconColor: isLight ? "#1A1A1A" : "#FFFFFF",
+    menuBtnBg: isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.08)",
+    textPrimary: isLight ? "#1A1A1A" : "#FFFFFF",
+    textSecondary: isLight ? "#5A5A5A" : "#9E9E9E",
+    badgeText: "#FFFFFF",
+    cardBorder: isLight ? "rgba(3,67,168,0.18)" : "rgba(3,67,168,0.25)",
+    cardGradient: isLight
+      ? (["rgba(3,67,168,0.06)", "rgba(3,67,168,0.02)"] as const)
+      : (["rgba(3,67,168,0.08)", "rgba(3,67,168,0.02)"] as const),
+  };
+
+  useEffect(() => {
+    if (email) dispatch(fetchAnnouncements(email));
+  }, [email]);
 
   return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={["#000a1a", "#000814", "#0D0D0D"]}
-        style={StyleSheet.absoluteFill}
-      />
-      <AnimatedOrb style={styles.orb1} />
-      <AnimatedOrb style={styles.orb2} />
+    <View style={[styles.root, { backgroundColor: C.bg }]}>
+      <LinearGradient colors={C.gradient as any} style={StyleSheet.absoluteFill} />
+      <AnimatedOrbs color={ACCENT} />
 
-      <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
-          <MaterialCommunityIcons name="menu" size={26} color="#FFFFFF" />
+      <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
+        <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())} style={[styles.menuBtn, { backgroundColor: C.menuBtnBg }]}>
+          <MaterialCommunityIcons name="menu" size={26} color={C.menuIconColor} />
         </TouchableOpacity>
-        <Text style={styles.title}>Announcements</Text>
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text style={[styles.headerTitle, { color: C.textPrimary }]}>Announcements</Text>
+          <Text style={[styles.headerSubtitle, { color: C.textSecondary }]}>Company-wide announcements</Text>
+        </View>
+        <View style={[styles.badge, { backgroundColor: ACCENT }]}><Text style={[styles.badgeText, { color: C.badgeText }]}>{announcements.length}</Text></View>
       </View>
 
-      <FlatList
-        data={announcements}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{item.category}</Text>
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={ACCENT} />
+        </View>
+      ) : (
+        <FlatList
+          data={[...announcements].sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())}
+          keyExtractor={(item: any, i: number) => item.id || i.toString()}
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item }: any) => {
+            const p = item.category || item.priority || "normal";
+            const colors = priorityColors[p.toLowerCase()] || priorityColors.normal;
+            return (
+              <View style={[styles.card, { borderColor: C.cardBorder }]}>
+                <LinearGradient colors={C.cardGradient as any} style={StyleSheet.absoluteFill} />
+                <View style={styles.cardTop}>
+                  <View style={[styles.priorityBadge, { backgroundColor: colors.bg }]}>
+                    <Text style={[styles.priorityText, { color: colors.text }]}>{p}</Text>
+                  </View>
+                  <Text style={[styles.cardDate, { color: C.textSecondary }]}>{item.date}</Text>
+                </View>
+                <Text style={[styles.cardTitle, { color: C.textPrimary }]}>{item.title}</Text>
+                <Text style={[styles.cardDesc, { color: C.textSecondary }]}>{item.description}</Text>
               </View>
-              <Text style={styles.date}>{item.date}</Text>
+            );
+          }}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <MaterialCommunityIcons name="bullhorn-outline" size={60} color={ACCENT} />
+              <Text style={[styles.emptyTitle, { color: C.textPrimary }]}>No Announcements</Text>
+              <Text style={[styles.emptyText, { color: C.textSecondary }]}>Check back later for updates</Text>
             </View>
-            <Text style={styles.cardTitle}>{item.title}</Text>
-            <Text style={styles.desc}>{item.description}</Text>
-          </View>
-        )}
-      />
+          }
+        />
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0D0D0D" },
-  orb1: {
-    position: "absolute",
-    width: 250,
-    height: 250,
-    borderRadius: 999,
-    backgroundColor: "rgba(3, 67, 168, 0.25)",
-    top: -80,
-    right: -60,
-  },
-  orb2: {
-    position: "absolute",
-    width: 200,
-    height: 200,
-    borderRadius: 999,
-    backgroundColor: "rgba(3, 67, 168, 0.15)",
-    bottom: 100,
-    left: -60,
-  },
-  topBar: { flexDirection: "row", alignItems: "center", padding: 16, paddingTop: 20, zIndex: 2 },
-  title: { fontSize: 20, fontWeight: "bold", color: "#FFFFFF", marginLeft: 12 },
-  list: { paddingBottom: 80, zIndex: 2 },
-  card: {
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
-    marginHorizontal: 16,
-    marginBottom: 10,
-    padding: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.12)",
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 32,
-    elevation: 4,
-  },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
-    borderWidth: 1,
-    borderColor: "rgba(3, 67, 168, 0.4)"
-  },
-  badgeText: { fontSize: 11, fontWeight: "700", color: "#FFFFFF" },
-  date: { fontSize: 11, color: "#A0A0A0" },
-  cardTitle: { fontSize: 15, fontWeight: "bold", color: "#FFFFFF" },
-  desc: { fontSize: 13, color: "#A0A0A0", marginTop: 6 },
+  root: { flex: 1 },
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 16, zIndex: 2 },
+  menuBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontSize: 24, fontWeight: "800" },
+  headerSubtitle: { fontSize: 11, marginTop: 2 },
+  badge: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", marginLeft: 12 },
+  badgeText: { fontSize: 14, fontWeight: "800" },
+  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  list: { paddingHorizontal: 16, paddingBottom: 40 },
+  card: { borderRadius: 14, borderWidth: 1, padding: 16, marginBottom: 12, overflow: "hidden" },
+  cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
+  priorityBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  priorityText: { fontSize: 10, fontWeight: "700", textTransform: "capitalize" },
+  cardDate: { fontSize: 11 },
+  cardTitle: { fontSize: 15, fontWeight: "700", marginBottom: 6 },
+  cardDesc: { fontSize: 13, lineHeight: 18 },
+  empty: { alignItems: "center", paddingVertical: 80 },
+  emptyTitle: { fontSize: 18, fontWeight: "700", marginTop: 16, marginBottom: 8 },
+  emptyText: { fontSize: 13 },
 });
 
 export default HRAnnouncementsScreen;

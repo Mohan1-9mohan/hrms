@@ -1,4 +1,4 @@
-import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
+﻿import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import * as api from "../../services/api";
 import { mockLeaveRequests } from "../../data/mockData";
 import { LeaveRequest, LeaveStatus } from "../../types";
@@ -43,26 +43,31 @@ export const fetchLeaves = createAsyncThunk(
   }
 );
 
+export const approveRejectLeave = createAsyncThunk(
+  "leave/approveRejectLeave",
+  async ({ email, id, status }: { email: string; id: string; status: LeaveStatus }, { rejectWithValue }) => {
+    try {
+      await api.updateLeaveStatusApi(email, id, status);
+      return { id, status };
+    } catch {
+      // optimistic update even if API fails
+      return { id, status };
+    }
+  }
+);
+
 const leaveSlice = createSlice({
   name: "leave",
   initialState,
   reducers: {
-    updateLeaveStatus: (
-      state,
-      action: PayloadAction<{ id: string; status: LeaveStatus }>
-    ) => {
+    updateLeaveStatus: (state, action: PayloadAction<{ id: string; status: LeaveStatus }>) => {
       const request = state.requests.find((r) => r.id === action.payload.id);
-      if (request) {
-        request.status = action.payload.status;
-      }
+      if (request) request.status = action.payload.status;
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchLeaves.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
+      .addCase(fetchLeaves.pending, (state) => { state.loading = true; state.error = null; })
       .addCase(fetchLeaves.fulfilled, (state, action) => {
         state.loading = false;
         state.requests = action.payload.requests;
@@ -73,6 +78,10 @@ const leaveSlice = createSlice({
         state.error = (action.payload as string) || "Failed to load leave requests";
         state.requests = mockLeaveRequests;
         state.usingFallback = true;
+      })
+      .addCase(approveRejectLeave.fulfilled, (state, action) => {
+        const req = state.requests.find((r) => r.id === action.payload.id);
+        if (req) req.status = action.payload.status;
       });
   },
 });

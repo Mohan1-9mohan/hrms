@@ -34,7 +34,7 @@ const HRHolidaysScreen = () => {
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Text style={styles.name}>{item.name}</Text>
-            <Text style={styles.date}>{item.date} • {item.day}</Text>
+            <Text style={styles.date}>{item.date} ï¿½ {item.day}</Text>
           </View>
         )}
       />

@@ -74,7 +74,7 @@ const TimesheetsScreen = () => {
           return (
             <View style={styles.card}>
               <Text style={styles.name}>{item.employeeName}</Text>
-              <Text style={styles.meta}>{item.project} • {item.hours}h • {item.date}</Text>
+              <Text style={styles.meta}>{item.project} � {item.hours}h � {item.date}</Text>
               <View style={[styles.badge, { backgroundColor: badge.bg, borderColor: badge.border }]}>
                 <Text style={[styles.badgeText, { color: badge.text }]}>{item.status}</Text>
               </View>

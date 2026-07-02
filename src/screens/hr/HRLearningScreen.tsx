@@ -33,7 +33,7 @@ const HRLearningScreen = () => {
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Text style={styles.name}>{item.title}</Text>
-            <Text style={styles.meta}>{item.category} • {item.duration}</Text>
+            <Text style={styles.meta}>{item.category} ï¿½ {item.duration}</Text>
             <View style={styles.progressBg}>
               <View style={[styles.progressFill, { width: `${item.progress}%`, backgroundColor: HR_THEME.primary }]} />
             </View>

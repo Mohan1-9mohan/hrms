@@ -161,7 +161,7 @@ const AttendanceScreen = () => {
               <View style={styles.cardInfo}>
                 <Text style={styles.name}>{item.employeeName}</Text>
                 <Text style={styles.time}>
-                  {item.checkIn ? `${item.checkIn} — ${item.checkOut || "Active"}` : "No check-in"}
+                  {item.checkIn ? `${item.checkIn} ï¿½ ${item.checkOut || "Active"}` : "No check-in"}
                 </Text>
               </View>
               <View style={[styles.badge, { backgroundColor: badgeColors.bg, borderColor: badgeColors.border }]}>
